@@ -1,0 +1,8 @@
+{% set ep = request.endpoint %}
+<nav class="admin-nav" aria-label="Admin">
+  <a class="btn btn-sm {{ 'on' if ep == 'admin' }}" href="{{ url_for('admin') }}">Events</a>
+  <a class="btn btn-sm {{ 'on' if ep == 'admin_event_form' and not ev }}" href="{{ url_for('admin_event_form') }}">+ New event</a>
+  <a class="btn btn-sm {{ 'on' if ep == 'admin_announcements' }}" href="{{ url_for('admin_announcements') }}">Announcements</a>
+  <a class="btn btn-sm {{ 'on' if ep == 'admin_managers' }}" href="{{ url_for('admin_managers') }}">Managers</a>
+  <a class="btn btn-sm" href="{{ url_for('summary') }}">Summary page</a>
+</nav>

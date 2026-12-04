@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Who's registered{% endblock %}
+{% block content %}
+{% set left = event.seats - event.registered %}
+<div class="page-head">
+  <p class="eyebrow">Attendees · {{ event.event_date | nice_date }}</p>
+  <h1>{{ event.name }}</h1>
+  <p class="muted">{{ event.registered }} / {{ event.seats }} seats taken
+    {% if left == 0 %}<span class="tag red">Full</span>{% else %}<span class="tag green">{{ left }} left</span>{% endif %}
+  </p>
+</div>
+
+<h2>Registered students</h2>
+{% if people %}
+<div class="table-wrap">
+<table>
+  <thead><tr><th>#</th><th>Reg. no.</th><th>Name</th><th>Roll no.</th><th>Registered at</th></tr></thead>
+  <tbody>
+  {% for p in people %}
+    <tr><td class="mono muted">{{ '%02d' % loop.index }}</td><td class="num">{{ p.reg_id }}</td><td>{{ p.student_name }}</td>
+        <td class="mono">{{ p.roll_no }}</td><td class="mono muted">{{ p.registered_at }}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% else %}
+<p class="empty">Nobody has registered yet.</p>
+{% endif %}
+
+{% if waiting %}
+<h2>Waiting list</h2>
+<div class="table-wrap">
+<table>
+  <thead><tr><th>Position</th><th>Name</th><th>Roll no.</th><th>Joined at</th></tr></thead>
+  <tbody>
+  {% for w in waiting %}
+    <tr><td class="num">{{ loop.index }}</td><td>{{ w.student_name }}</td><td class="mono">{{ w.roll_no }}</td><td class="mono muted">{{ w.joined_at }}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endif %}
+
+<div class="actions" style="margin-top:28px">
+  {% if left > 0 %}<a class="btn" href="{{ url_for('register', event_id=event.event_id) }}">Register <span class="arrow">→</span></a>{% endif %}
+  <a class="btn outline" href="{{ url_for('home') }}">Back to events</a>
+</div>
+{% endblock %}

@@ -8,11 +8,23 @@ Built with Flask and SQLite, no other dependencies.
 
 ## Run it
 
+Windows (Command Prompt or PowerShell):
+
 ```
 python -m venv .venv
+.venv\Scripts\pip install -r requirements.txt
+.venv\Scripts\python app.py        # http://127.0.0.1:5000
+```
+
+macOS / Linux:
+
+```
+python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt
 .venv/bin/python app.py            # http://127.0.0.1:5000
 ```
+
+Or simply `pip install flask` and `python app.py`.
 
 On first start `ethos.db` is created and filled from `data/site.json` and
 `data/events.json`. Delete `ethos.db` to start again from those files.
@@ -68,6 +80,21 @@ password first (Manage → Managers → Change my password), or set
      - only then is `registered` lowered by 1
      - the first student on the waiting list is moved into the seat
    - A second cancel of the same number finds no row and changes nothing.
+
+## Exception handling: what can go wrong, and what the user sees
+
+| What goes wrong | Where it is caught | What happens |
+|---|---|---|
+| Bad input (empty name, digits in a name, roll `AB`, seats `abc`, end time before start) | `clean_*` functions in `core.py` raise `ActionRefused` | The form comes back with the message and the typed values; nothing is saved |
+| Event full | `register()` raises `EventFull` | "Sorry, … is full" + a Join waiting list button (HTTP 409) |
+| Same roll number twice | the check in `register()`, backed by `UNIQUE (event_id, roll_no)` (`sqlite3.IntegrityError` becomes `ActionRefused`) | "Roll number … is already registered" |
+| Cancel twice / wrong roll number | `cancel()`: the DELETE must remove exactly one row | "No registration matches… may already be cancelled"; no seat is freed twice |
+| Seats below the number registered | `change_seats()` / `save_event()`, backed by `CHECK (registered <= seats)` | "Seats cannot go below …" |
+| Any step fails half way | `transaction()` in `core.py` | `ROLLBACK`: nothing is half-saved |
+| Database locked or broken (`sqlite3.Error`) | `@app.errorhandler(sqlite3.Error)` in `app.py` | "Busy right now… Nothing was saved" page (503), written to `logs/errors.log` |
+| `schema.sql` or a `data/*.json` file missing or with a mistake | `read_text_file()` / `read_json_file()` / `load_events()` raise `DataFileError` | The app stops with one sentence, e.g. `data/events.json has a mistake on line 4…` |
+| Unknown page or event, huge id in a URL | Flask 404 + `IdConverter` | "Page not found" page |
+| Form without its security token, huge form, wrong method | `check_csrf()`, `MAX_CONTENT_LENGTH`, error handlers | Friendly 400 / 413 / 405 page |
 
 ## Tables (and why they differ from the starting point)
 
@@ -152,10 +179,10 @@ Anything not yet officially announced shows as "TBA". Edit it here, with no code
 ## Tests
 
 ```
-.venv/bin/python tests/test_flows.py
+python tests/test_flows.py
 ```
 
-99 checks. They cover:
+127 checks. They cover:
 
 - the demo flow, duplicate roll numbers, a double cancel and a wrong-roll cancel
 - the waiting list and promotion
@@ -165,6 +192,9 @@ Anything not yet officially announced shows as "TBA". Edit it here, with no code
 - manager accounts: add, remove, last-manager guard, password change
 - CSRF and the manager login gate
 - the summary numbers matching the rows
+- exception handling: bad input, a locked database (503 + log file), rollback
+  of a half-done transaction, huge forms, huge ids, `%` in search
+- file handling: missing or broken `events.json` / `site.json` / `schema.sql`
 
 ## Files
 
@@ -175,6 +205,7 @@ schema.sql    tables, with notes on every change
 data/         site.json (fest info, FAQs, guests) + events.json (28 events)
 templates/    pages (admin/ = manager pages, icons/ = SVG icons)
 static/       ethos.css, ethos.js (no libraries), official IIM Sambalpur logos
-tests/        end-to-end checks
+tests/        end-to-end checks (python tests/test_flows.py)
+logs/         errors.log, created when something unexpected happens
 legacy/       an older version of this project, untouched
 ```

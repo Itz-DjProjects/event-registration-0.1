@@ -29,12 +29,23 @@ from urllib.parse import urlparse
 
 from flask import (Flask, Response, abort, flash, g, jsonify, redirect,
                    render_template, request, session, url_for)
+from werkzeug.routing import IntegerConverter
 from werkzeug.security import check_password_hash
 
 import core
 from core import ActionRefused, EventFull
 
 app = Flask(__name__)
+
+
+class IdConverter(IntegerConverter):
+    """<id:...> in a URL: a whole number SQLite can store. Anything bigger is a
+    plain 404 instead of an OverflowError from the database."""
+    def __init__(self, url_map):
+        super().__init__(url_map, min=1, max=2**63 - 1)
+
+
+app.url_map.converters["id"] = IdConverter
 
 # Writable folder for the secret key and the error log
 # (/tmp on Vercel, where the project folder is read-only).
@@ -466,7 +477,7 @@ def read_event_form(form, db):
 
 
 @app.route("/admin/events/new", methods=["GET", "POST"])
-@app.route("/admin/events/<int:event_id>/edit", methods=["GET", "POST"])
+@app.route("/admin/events/<id:event_id>/edit", methods=["GET", "POST"])
 @manager_required
 def admin_event_form(event_id=None):
     db = get_db()
@@ -490,7 +501,7 @@ def admin_event_form(event_id=None):
                            categories=core.categories(db))
 
 
-@app.route("/admin/events/<int:event_id>/seats", methods=["POST"])
+@app.route("/admin/events/<id:event_id>/seats", methods=["POST"])
 @manager_required
 def admin_change_seats(event_id):
     try:
@@ -502,7 +513,7 @@ def admin_change_seats(event_id):
     return redirect(safe_next(request.form.get("next")) or url_for("admin"))
 
 
-@app.route("/admin/events/<int:event_id>/delete", methods=["POST"])
+@app.route("/admin/events/<id:event_id>/delete", methods=["POST"])
 @manager_required
 def admin_event_delete(event_id):
     try:
@@ -513,7 +524,7 @@ def admin_event_delete(event_id):
     return redirect(url_for("admin"))
 
 
-@app.route("/admin/events/<int:event_id>/registrations")
+@app.route("/admin/events/<id:event_id>/registrations")
 @manager_required
 def admin_registrations(event_id):
     db = get_db()
@@ -525,7 +536,7 @@ def admin_registrations(event_id):
                            waiting=core.attendees(db, event_id, "waiting"))
 
 
-@app.route("/admin/events/<int:event_id>/registrations.csv")
+@app.route("/admin/events/<id:event_id>/registrations.csv")
 @manager_required
 def admin_registrations_csv(event_id):
     db = get_db()
@@ -549,7 +560,7 @@ def admin_registrations_csv(event_id):
         "Content-Disposition": f"attachment; filename={ev['slug']}-registrations.csv"})
 
 
-@app.route("/admin/registrations/<int:reg_id>/cancel", methods=["POST"])
+@app.route("/admin/registrations/<id:reg_id>/cancel", methods=["POST"])
 @manager_required
 def admin_cancel(reg_id):
     try:
@@ -581,7 +592,7 @@ def admin_announcements():
     return render_template("admin/announcements.html", rows=rows)
 
 
-@app.route("/admin/announcements/<int:aid>/delete", methods=["POST"])
+@app.route("/admin/announcements/<id:aid>/delete", methods=["POST"])
 @manager_required
 def admin_announcement_delete(aid):
     db = get_db()
@@ -610,7 +621,7 @@ def admin_managers():
     return render_template("admin/managers.html", rows=core.managers(db), form=form)
 
 
-@app.route("/admin/managers/<int:user_id>/remove", methods=["POST"])
+@app.route("/admin/managers/<id:user_id>/remove", methods=["POST"])
 @manager_required
 def admin_manager_remove(user_id):
     try:

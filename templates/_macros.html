@@ -23,7 +23,7 @@
 {%- endmacro %}
 
 {% macro seat_bar(ev) -%}
-<div class="seat-bar{{ ' is-full' if ev.registered >= ev.seats }}" role="img" aria-label="{{ ev.registered }} of {{ ev.seats }} seats taken"><i style="--w:{{ fill_pct(ev) }}%"></i></div>
+<span class="seat-bar{{ ' is-full' if ev.registered >= ev.seats }}" role="img" aria-label="{{ ev.registered }} of {{ ev.seats }} seats taken"><i style="--w:{{ fill_pct(ev) }}%"></i></span>
 {%- endmacro %}
 
 {# Compact event card: vertical colour + live seat count. #}

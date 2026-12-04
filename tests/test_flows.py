@@ -366,6 +366,8 @@ log_file = os.path.join(A.STATE_DIR, "logs", "errors.log")
 check(os.path.exists(log_file) and "database is locked" in open(log_file, encoding="utf-8").read(),
       "database error written to logs/errors.log")
 check(student.get("/api/events/nope").get_json() == {"error": "not found"}, "API 404 is JSON")
+check(mgr.get("/admin/events/99999999999999999999/edit").status_code == 404,
+      "a huge id in the URL is a 404, not a crash")
 
 # A failed step inside a transaction undoes the earlier steps.
 db = core.connect()

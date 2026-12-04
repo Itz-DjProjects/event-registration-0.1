@@ -32,7 +32,7 @@
 
   <form class="panel form-panel" method="post" style="width:100%;max-width:none;margin-top:20px">
     {{ csrf() }}
-    <h1>Add a manager</h1>
+    <h2>Add a manager</h2>
     <p class="sub">Give them the email and password you set here. They can change the password after signing in.</p>
     <div class="fields">
       <div class="field"><label for="name">Name</label>
@@ -47,7 +47,7 @@
 
   <form class="panel form-panel" method="post" action="{{ url_for('admin_password') }}" style="width:100%;max-width:none;margin-top:20px">
     {{ csrf() }}
-    <h1>Change my password</h1>
+    <h2>Change my password</h2>
     <p class="sub">Signed in as {{ manager.email }}.</p>
     <div class="fields">
       <div class="field"><label for="current_password">Current password</label>

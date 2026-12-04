@@ -5,6 +5,7 @@
   "use strict";
 
   var html = document.documentElement;
+  html.classList.add("reveal");   // CSS hides [data-reveal] blocks only when this file runs
   var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   var $ = function (sel, root) { return (root || document).querySelector(sel); };
   var $$ = function (sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); };

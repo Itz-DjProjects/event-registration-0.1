@@ -171,20 +171,13 @@ html.js:not(.ready) .rise { opacity: 0; transform: translateY(26px); }
 .rise { transition: opacity .9s var(--ease), transform 1s var(--ease); transition-delay: calc(var(--d, 0) * 80ms); }
 
 /* scroll reveal */
-html.js [data-reveal] { opacity: 0; transform: translateY(34px); transition: opacity .8s var(--ease), transform .9s var(--ease); transition-delay: calc(var(--i, 0) * 70ms); }
-html.js [data-reveal].in { opacity: 1; transform: none; }
+html.reveal [data-reveal] { opacity: 0; transform: translateY(34px); transition: opacity .8s var(--ease), transform .9s var(--ease); transition-delay: calc(var(--i, 0) * 70ms); }
+html.reveal [data-reveal].in { opacity: 1; transform: none; }
 /* word-by-word heading reveal */
 [data-split] .w { display: inline-block; overflow: hidden; vertical-align: top; padding-bottom: .08em; margin-bottom: -.08em; }
 [data-split] .w > span { display: inline-block; transform: translateY(105%); transition: transform .9s var(--ease); transition-delay: calc(var(--wi) * 55ms + 80ms); }
 .in [data-split] .w > span, [data-split].in .w > span { transform: none; }
 
-/* page-to-page transition (Chrome/Edge; others just navigate) */
-@view-transition { navigation: auto; }
-::view-transition-old(root) { animation: vt-out .28s ease both; }
-::view-transition-new(root) { animation: vt-in .42s var(--ease) both; }
-@keyframes vt-out { to { opacity: 0; transform: translateY(-8px); } }
-@keyframes vt-in { from { opacity: 0; transform: translateY(12px); } }
-.nav { view-transition-name: site-nav; }
 
 /* ==========================================================================
    Navigation
@@ -650,8 +643,6 @@ html.ready .hw-l, html.ready .hw-year, html:not(.js) .hw-l, html:not(.js) .hw-ye
 .facts dt { font: 400 .68rem/1 var(--f-slab); letter-spacing: .2em; text-transform: uppercase; color: var(--muted); }
 .facts dd { margin: 8px 0 0; font-size: 1.02rem; color: #fff; }
 .facts-sm { grid-template-columns: 1fr 1fr; margin-top: 18px; }
-.seat-bar { height: 6px; margin-top: 10px; border-radius: 6px; background: rgba(255, 255, 255, .1); overflow: hidden; }
-.seat-bar i { display: block; height: 100%; width: var(--w, 0%); border-radius: 6px; background: var(--grad); }
 .event-foot { display: flex; justify-content: center; margin-top: 50px; }
 
 /* forms */
@@ -752,7 +743,7 @@ body:has(.admin-nav) main > .wrap { padding-top: calc(var(--nav-h) + 30px); padd
 .admin-block { padding: clamp(16px, 3vw, 26px); margin-bottom: 20px; }
 .admin-block h2 { margin: 0 0 14px; font: 400 1.6rem/1 var(--f-display); }
 .form-panel { padding: clamp(20px, 3vw, 34px); margin: 0 auto 20px; }
-.form-panel h1 { margin: 0; font: 400 clamp(1.8rem, 3vw, 2.4rem)/1 var(--f-display); }
+.form-panel h1, .form-panel h2 { margin: 0; font: 400 clamp(1.8rem, 3vw, 2.4rem)/1 var(--f-display); }
 .form-panel .sub { margin: 8px 0 0; color: var(--muted); }
 .form-panel .field.half { grid-column: span 1; }
 .checks { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; }
@@ -797,7 +788,7 @@ table.data { width: 100%; border-collapse: collapse; font-size: .92rem; }
 .ev-card .ev-go { right: 16px; bottom: 14px; }
 .ev-card-all { min-height: 230px; }
 
-.seat-bar { position: relative; height: 6px; margin-top: 10px; border-radius: 6px; background: rgba(255, 255, 255, .1); overflow: hidden; }
+.seat-bar { display: block; position: relative; height: 6px; margin-top: 10px; border-radius: 6px; background: rgba(255, 255, 255, .1); overflow: hidden; }
 .seat-bar i { display: block; height: 100%; width: var(--w, 0%); border-radius: 6px; background: var(--grad); transition: width .8s var(--ease); }
 .seat-bar.is-full i { background: linear-gradient(90deg, var(--orange), var(--magenta)); }
 
@@ -931,6 +922,6 @@ table.data { width: 100%; border-collapse: collapse; font-size: .92rem; }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; transition-delay: 0s !important; }
-  html.js [data-reveal], html.js:not(.ready) .rise { opacity: 1; transform: none; }
+  html.reveal [data-reveal], html.js:not(.ready) .rise { opacity: 1; transform: none; }
   [data-split] .w > span, .hw-l, .hw-year { transform: none !important; }
 }

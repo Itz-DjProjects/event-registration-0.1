@@ -28,6 +28,7 @@
         {% endif %}</div>
       <div class="field"><label for="category">Vertical</label>
         <select class="input" id="category" name="category" required>
+          <option value="" {{ 'selected' if not form.category }} disabled>Pick a vertical</option>
           {% for c in categories %}<option value="{{ c.slug }}" {{ 'selected' if c.slug == form.category }}>{{ c.name|title }}</option>{% endfor %}
         </select></div>
       <div class="field"><label for="start_time">Starts at <span class="hint">(optional)</span></label>

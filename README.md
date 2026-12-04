@@ -155,7 +155,7 @@ Anything not yet officially announced shows as "TBA". Edit it here, with no code
 .venv/bin/python tests/test_flows.py
 ```
 
-88 checks. They cover:
+99 checks. They cover:
 
 - the demo flow, duplicate roll numbers, a double cancel and a wrong-roll cancel
 - the waiting list and promotion

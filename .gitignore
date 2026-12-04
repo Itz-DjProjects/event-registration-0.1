@@ -1,0 +1,5 @@
+# local data and secrets
+*.db
+.secret_key
+__pycache__/
+.venv/

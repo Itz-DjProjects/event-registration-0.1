@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+{% from "_macros.html" import status_badge, seat_bar, arrow, cat_icon, csrf with context %}
+{% block title %}{{ ev.name|title }}{% endblock %}
+{% block description %}{{ ev.name|title }} at {{ fest.edition }}, {{ fest.college }}. {{ ev.description[:140] }}{% endblock %}
+
+{% block content %}
+{% set left = ev.seats - ev.registered %}
+{% set full = left <= 0 %}
+<section class="event-page art-{{ ev.category_slug }}">
+  <div class="event-glow" aria-hidden="true"></div>
+  <span class="cat-hero-icon" aria-hidden="true" data-parallax="0.12">{{ cat_icon(ev.category_slug) }}</span>
+  <div class="wrap">
+    <nav class="crumbs rise" style="--d:0" aria-label="Breadcrumb">
+      <a href="{{ url_for('events_index') }}">Events</a><span>/</span>
+      <a href="{{ url_for('category', slug=ev.category_slug) }}">{{ ev.category_name|title }}</a><span>/</span>
+      <span aria-current="page">{{ ev.name|title }}</span>
+    </nav>
+
+    <div class="event-grid">
+      <div class="event-info">
+        <div class="rise event-badges" style="--d:1">{{ status_badge(ev) }}
+          {% if manager %}<span class="manager-tools">
+            <a class="btn btn-sm" href="{{ url_for('admin_event_form', event_id=ev.event_id) }}">Edit event</a>
+            <a class="btn btn-sm" href="{{ url_for('admin_registrations', event_id=ev.event_id) }}">People</a>
+          </span>{% endif %}
+        </div>
+        <h1 class="h-hero event-title rise" style="--d:2">{{ ev.name }}</h1>
+        {% if ev.tagline %}<p class="event-tagline rise" style="--d:3">{{ ev.tagline }}</p>{% endif %}
+        <p class="lead event-desc rise" style="--d:4">{{ ev.description or 'Details for this event will be announced soon.' }}</p>
+
+        <dl class="facts rise" style="--d:5">
+          <div><dt>Date</dt><dd>{% if ev.event_date %}{% if day_no(ev) %}<span class="day-tag">Day {{ day_no(ev) }}</span> {% endif %}{{ date_label(ev, long=true) }}{% else %}To be announced{% endif %}</dd></div>
+          <div><dt>Time</dt><dd>{{ time_label(ev) or 'To be announced' }}</dd></div>
+          <div><dt>Venue</dt><dd>{{ ev.venue or 'To be announced' }}</dd></div>
+        </dl>
+
+        <div class="seat-meter rise" style="--d:6">
+          <div class="seat-meter-nums">
+            <div><b>{{ ev.registered }}</b><span>registered</span></div>
+            <div><b>{{ [left, 0]|max }}</b><span>seats left</span></div>
+            <div><b>{{ ev.seats }}</b><span>total seats</span></div>
+            <div><b>{{ waiting|length }}</b><span>waiting</span></div>
+          </div>
+          {{ seat_bar(ev) }}
+        </div>
+      </div>
+
+      <aside class="register-panel card rise" style="--d:3" id="register">
+        {% if not ev.is_open %}
+          <p class="eyebrow"><span class="eyebrow-dot"></span>Registration</p>
+          <h2 class="h-lg">Closed</h2>
+          <p class="muted">Registration for this event is closed.</p>
+        {% else %}
+          <p class="eyebrow"><span class="eyebrow-dot"></span>{{ 'Waiting list' if full else 'Register' }}</p>
+          <h2 class="h-lg">{% if full %}This event is full{% else %}Grab your seat{% endif %}</h2>
+          <p class="muted">
+            {% if full %}All {{ ev.seats }} seats are taken. Join the waiting list: if anyone cancels, the first student waiting gets the seat automatically.
+            {% else %}Name and roll number are all we need. One registration per roll number.{% endif %}
+          </p>
+          <form method="post" action="{{ url_for('register', slug=ev.slug) }}" novalidate>
+            {{ csrf() }}
+            <div class="fields fields-1">
+              <div class="field">
+                <label for="student_name">Full name</label>
+                <input class="input" id="student_name" name="student_name" value="{{ form.student_name }}" required maxlength="50" autocomplete="name" placeholder="e.g. Riya Das">
+              </div>
+              <div class="field">
+                <label for="roll_no">Roll number</label>
+                <input class="input" id="roll_no" name="roll_no" value="{{ form.roll_no }}" required maxlength="24" autocapitalize="characters" placeholder="e.g. MBA23045">
+              </div>
+            </div>
+            <div class="form-actions">
+              {% if full or offer_waitlist %}
+                <button class="btn btn-glow btn-lg btn-block" type="submit" name="action" value="waitlist">Join waiting list {{ arrow() }}</button>
+              {% else %}
+                <button class="btn btn-glow btn-lg btn-block" type="submit" name="action" value="register">Register {{ arrow() }}</button>
+              {% endif %}
+            </div>
+          </form>
+        {% endif %}
+        <p class="form-foot">Already registered? <a href="{{ url_for('cancel_page') }}">Check or cancel</a></p>
+      </aside>
+    </div>
+
+    <section class="people" data-reveal id="registered">
+      <div class="people-head">
+        <h2 class="h-md">Who's registered</h2>
+        <span class="count">{{ people|length }}</span>
+      </div>
+      {% if people %}
+      <ol class="people-list">
+        {% for p in people %}
+        <li><span class="coord-av" aria-hidden="true">{{ p.student_name[:1] }}</span><span><b>{{ p.student_name }}</b><small>{{ p.roll_no }}</small></span></li>
+        {% endfor %}
+      </ol>
+      {% else %}
+      <p class="muted">Nobody has registered yet. Be the first.</p>
+      {% endif %}
+
+      {% if waiting %}
+      <div class="people-head people-head-sm">
+        <h3 class="h-md">Waiting list</h3>
+        <span class="count">{{ waiting|length }}</span>
+      </div>
+      <ol class="people-list is-waiting">
+        {% for p in waiting %}
+        <li><span class="coord-av" aria-hidden="true">{{ loop.index }}</span><span><b>{{ p.student_name }}</b><small>{{ p.roll_no }}</small></span></li>
+        {% endfor %}
+      </ol>
+      {% endif %}
+    </section>
+
+    <div class="event-foot">
+      <a class="btn btn-ghost" href="{{ url_for('category', slug=ev.category_slug) }}"><span class="flip">{{ arrow() }}</span> More {{ ev.category_name|title }} events</a>
+    </div>
+  </div>
+</section>
+{% endblock %}

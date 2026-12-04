@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% from "_macros.html" import event_card, cat_icon, arrow with context %}
+{% block title %}{{ category.name|title }} events{% endblock %}
+{% block description %}{{ category.name|title }} events at {{ fest.edition }}, {{ fest.college }}.{% endblock %}
+
+{% block content %}
+{% set meta = (site.categories|selectattr('slug', 'equalto', category.slug)|list or [{}])[0] %}
+<section class="page-hero cat-hero art-{{ category.slug }}">
+  <span class="pv-pattern" aria-hidden="true"></span>
+  <span class="cat-hero-icon" aria-hidden="true" data-parallax="0.18">{{ cat_icon(category.slug) }}</span>
+  <div class="wrap">
+    <nav class="crumbs rise" style="--d:0" aria-label="Breadcrumb"><a href="{{ url_for('events_index') }}">Events</a><span>/</span><span aria-current="page">{{ category.name|title }}</span></nav>
+    <h1 class="h-hero rise" style="--d:1">{{ category.name }}</h1>
+    <p class="section-sub rise" style="--d:2">{{ meta.blurb }} {{ events|length }} events.</p>
+    <div class="hero-ctas rise" style="--d:3">
+      <a class="btn btn-ghost" href="{{ url_for('schedule', category=category.slug) }}">Schedule view</a>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="wrap">
+    <div class="ev-grid">
+      {% for ev in events %}{{ event_card(ev, loop.index0) }}
+      {% else %}<p class="empty-note">No events in this vertical yet.</p>{% endfor %}
+    </div>
+    <div class="cat-switch">
+      {% for c in nav_categories if c.slug != category.slug %}
+      <a class="cat-pill art-{{ c.slug }}" href="{{ url_for('category', slug=c.slug) }}"><span class="cat-pill-icon" aria-hidden="true">{{ cat_icon(c.slug) }}</span>{{ c.name|title }} {{ arrow() }}</a>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endblock %}

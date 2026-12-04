@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% from "_macros.html" import status_badge, seat_bar, arrow, cat_icon with context %}
+{% block title %}Registration summary{% endblock %}
+{% block description %}Live number of registrations for every {{ fest.edition }} event.{% endblock %}
+
+{% block content %}
+<section class="page-hero page-hero-sm">
+  <div class="page-hero-glow" aria-hidden="true"></div>
+  <div class="wrap">
+    <p class="eyebrow rise" style="--d:0"><span class="eyebrow-dot"></span>{{ fest.edition }} · Summary</p>
+    <h1 class="h-hero rise" style="--d:1">Registrations, event by event.</h1>
+    <p class="section-sub rise" style="--d:2">Live numbers straight from the registrations. No event can ever go above its seat limit.</p>
+  </div>
+</section>
+
+<section class="section section-tight">
+  <div class="wrap">
+    <div class="board-totals" data-reveal>
+      <div><b>{{ totals.registered }}</b><span>registrations</span></div>
+      <div><b>{{ totals.seats }}</b><span>total seats</span></div>
+      <div><b>{{ totals.full_events }}</b><span>events full</span></div>
+      <div><b>{{ totals.waiting }}</b><span>waiting</span></div>
+    </div>
+
+    <div class="table-wrap summary-table" data-reveal>
+      <table class="data">
+        <thead><tr><th>Event</th><th>Vertical</th><th>Date</th><th class="num">Registrations</th><th class="num">Seats</th><th class="num">Left</th><th class="num">Waiting</th><th>Fill</th><th>Status</th></tr></thead>
+        <tbody>
+        {% for r in rows %}
+          <tr>
+            <td><a href="{{ url_for('event_detail', slug=r.slug) }}"><b>{{ r.name }}</b></a></td>
+            <td><span class="slot-cat cat-{{ r.category_slug }}">{{ r.category_name|title }}</span></td>
+            <td>{{ date_label(r) }}</td>
+            <td class="num big-num">{{ r.confirmed or 0 }}</td>
+            <td class="num">{{ r.seats }}</td>
+            <td class="num">{{ r.seats - r.registered }}</td>
+            <td class="num">{{ r.waiting or 0 }}</td>
+            <td class="fill-cell">{{ seat_bar(r) }}</td>
+            <td>{{ status_badge(r) }}</td>
+          </tr>
+        {% endfor %}
+        </tbody>
+        <tfoot><tr><td colspan="3">Total</td><td class="num big-num">{{ totals.registered }}</td><td class="num">{{ totals.seats }}</td><td class="num">{{ totals.seats - totals.registered }}</td><td class="num">{{ totals.waiting }}</td><td colspan="2"></td></tr></tfoot>
+      </table>
+    </div>
+  </div>
+</section>
+{% endblock %}

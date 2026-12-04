@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf, arrow with context %}
+{% block title %}My registration{% endblock %}
+{% block description %}Check or cancel your {{ fest.edition }} registration with your registration number and roll number.{% endblock %}
+
+{% block content %}
+<section class="page-hero page-hero-sm">
+  <div class="page-hero-glow" aria-hidden="true"></div>
+  <div class="wrap">
+    <p class="eyebrow rise" style="--d:0"><span class="eyebrow-dot"></span>{{ fest.edition }} · My registration</p>
+    <h1 class="h-hero rise" style="--d:1">Check or cancel.</h1>
+    <p class="section-sub rise" style="--d:2">Enter the registration number you got and your roll number. Cancelling gives your seat back to the event at once, or to the first student on its waiting list.</p>
+  </div>
+</section>
+
+<section class="section section-tight">
+  <div class="wrap lookup-grid">
+    <form class="card form-card rise" style="--d:2" method="post" novalidate>
+      {{ csrf() }}
+      <div class="fields">
+        <div class="field">
+          <label for="reg_id">Registration number</label>
+          <input class="input" id="reg_id" name="reg_id" value="{{ form.reg_id }}" required inputmode="numeric" maxlength="8" placeholder="e.g. 12">
+        </div>
+        <div class="field">
+          <label for="roll_no">Roll number</label>
+          <input class="input" id="roll_no" name="roll_no" value="{{ form.roll_no }}" required maxlength="24" autocapitalize="characters" placeholder="e.g. MBA23045">
+        </div>
+      </div>
+      <div class="form-actions">
+        <button class="btn btn-glow btn-lg" type="submit" name="action" value="find">Find my registration {{ arrow() }}</button>
+      </div>
+    </form>
+
+    {% if found %}
+    {% set confirmed = found.status == 'confirmed' %}
+    <div class="card status-card rise" style="--d:3">
+      <p class="eyebrow"><span class="eyebrow-dot"></span>Registration #{{ found.reg_id }}</p>
+      <h2 class="h-lg">{{ found.event_name }}</h2>
+      <dl class="facts facts-sm">
+        <div><dt>Name</dt><dd>{{ found.student_name }}</dd></div>
+        <div><dt>Roll number</dt><dd>{{ found.roll_no }}</dd></div>
+        <div><dt>Status</dt><dd>{% if confirmed %}<span class="badge badge-open">Seat confirmed</span>{% else %}<span class="badge badge-tba">Waiting · no. {{ found.position }}</span>{% endif %}</dd></div>
+        <div><dt>Registered at</dt><dd>{{ found.registered_at }}</dd></div>
+      </dl>
+      <form method="post" class="form-actions" data-confirm="{{ 'Cancel your registration for ' ~ found.event_name ~ '? Your seat goes to the next student.' if confirmed else 'Leave the waiting list for ' ~ found.event_name ~ '?' }}">
+        {{ csrf() }}
+        <input type="hidden" name="reg_id" value="{{ found.reg_id }}">
+        <input type="hidden" name="roll_no" value="{{ found.roll_no }}">
+        <button class="btn btn-danger btn-lg" type="submit" name="action" value="cancel">{{ 'Cancel registration' if confirmed else 'Leave waiting list' }}</button>
+        <a class="text-link" href="{{ url_for('event_detail', slug=found.slug) }}">Open event</a>
+      </form>
+    </div>
+    {% else %}
+    <div class="card status-card status-empty rise" style="--d:3">
+      <p class="eyebrow"><span class="eyebrow-dot"></span>How it works</p>
+      <ol class="steps">
+        <li>Your registration number is on the ticket you got after registering.</li>
+        <li>Enter it with your roll number to see your status.</li>
+        <li>Cancel if you can't make it. The seat is freed once, straight away.</li>
+      </ol>
+    </div>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

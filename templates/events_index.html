@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% from "_macros.html" import event_card, cat_icon, arrow with context %}
+{% block title %}Events{% endblock %}
+{% block description %}Every {{ fest.edition }} event across Business, Cultural, Sports and Experiences. Filter, explore and register.{% endblock %}
+
+{% block content %}
+{% set cat_meta = {} %}
+{% for c in site.categories %}{% set _ = cat_meta.update({c.slug: c}) %}{% endfor %}
+<section class="page-hero">
+  <div class="page-hero-glow" aria-hidden="true"></div>
+  <div class="wrap">
+    <p class="eyebrow rise" style="--d:0"><span class="eyebrow-dot"></span>{{ fest.edition }} · Events</p>
+    <h1 class="h-hero rise" style="--d:1">Choose your arena.</h1>
+    <p class="section-sub rise" style="--d:2">{{ events|length }} events across {{ categories|length }} verticals. Open a vertical, or filter everything below.</p>
+  </div>
+</section>
+
+<div class="panels panels-tall wrap">
+  {% for c in categories %}
+  <a class="panel-v art-{{ c.slug }}" href="{{ url_for('category', slug=c.slug) }}" data-reveal style="--i:{{ loop.index0 }}">
+    <span class="pv-pattern" aria-hidden="true"></span>
+    <span class="pv-num" aria-hidden="true">0{{ loop.index }}</span>
+    <span class="pv-icon" aria-hidden="true">{{ cat_icon(c.slug) }}</span>
+    <span class="pv-name">{{ c.name }}</span>
+    <span class="pv-info">
+      <span class="pv-blurb">{{ cat_meta[c.slug].blurb if c.slug in cat_meta else '' }}</span>
+      <span class="pv-count">{{ c.event_count }} events {{ arrow() }}</span>
+    </span>
+  </a>
+  {% endfor %}
+</div>
+
+<section class="section" id="all">
+  <div class="wrap">
+    <div class="filter-bar" data-filter-bar data-reveal>
+      <div class="chips" role="group" aria-label="Filter by vertical">
+        <button class="chip on" type="button" data-filter="all" aria-pressed="true">All <span>{{ events|length }}</span></button>
+        {% for c in categories %}
+        <button class="chip chip-{{ c.slug }}" type="button" data-filter="{{ c.slug }}" aria-pressed="false">{{ c.name|title }} <span>{{ c.event_count }}</span></button>
+        {% endfor %}
+      </div>
+      <label class="search">
+        <span class="sr-only">Search events</span>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M20 20l-4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input type="search" placeholder="Search events…" data-filter-search maxlength="60">
+      </label>
+    </div>
+    <div class="ev-grid" data-filter-grid>
+      {% for ev in events %}{{ event_card(ev, loop.index0) }}{% endfor %}
+    </div>
+    <p class="empty-note" data-filter-empty hidden>No events match. Try another word or vertical.</p>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% from "_macros.html" import events_button with context %}
+{% block title %}{{ title }}{% endblock %}
+
+{% block content %}
+<section class="page-hero error-hero">
+  <div class="page-hero-glow" aria-hidden="true"></div>
+  <div class="wrap">
+    <p class="eyebrow rise" style="--d:0"><span class="eyebrow-dot"></span>{{ fest.edition }}</p>
+    <h1 class="h-hero rise" style="--d:1">{{ title }}</h1>
+    <p class="section-sub rise" style="--d:2">{{ message }}</p>
+    <div class="hero-ctas rise" style="--d:3">
+      {{ events_button(url_for('events_index')) }}
+      <a class="btn btn-ghost" href="{{ url_for('home') }}">Home</a>
+    </div>
+  </div>
+</section>
+{% endblock %}

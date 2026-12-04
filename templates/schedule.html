@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% from "_macros.html" import arrow, status_badge with context %}
+{% block title %}Schedule{% endblock %}
+{% block description %}Date-wise schedule of {{ fest.edition }} at {{ fest.college }}.{% endblock %}
+
+{% block content %}
+<section class="page-hero">
+  <div class="page-hero-glow" aria-hidden="true"></div>
+  <div class="wrap">
+    <p class="eyebrow rise" style="--d:0"><span class="eyebrow-dot"></span>{{ fest.edition }} · Schedule</p>
+    <h1 class="h-hero rise" style="--d:1">Every event, by date.</h1>
+    <p class="section-sub rise" style="--d:2">{% if dates_set %}{{ fest.edition }} runs {{ fest.dates_label }}. Events are grouped by day and sorted by start time.{% else %}Dates will appear here as soon as they are confirmed. Until then every event is listed as "Date to be announced".{% endif %}</p>
+  </div>
+</section>
+
+<section class="section section-tight">
+  <div class="wrap">
+    <form class="filter-bar sched-filter" method="get" role="search" data-reveal>
+      <div class="chips" aria-label="Vertical">
+        <a class="chip {{ 'on' if not cat }}" href="{{ url_for('schedule', q=q or None) }}">All</a>
+        {% for c in categories %}
+        <a class="chip {{ 'on' if cat == c.slug }}" href="{{ url_for('schedule', category=c.slug, q=q or None) }}">{{ c.name|title }}</a>
+        {% endfor %}
+      </div>
+      {% if cat %}<input type="hidden" name="category" value="{{ cat }}">{% endif %}
+      <div class="sched-inputs">
+        <label class="sr-only" for="q">Search</label>
+        <input class="input" id="q" name="q" value="{{ q }}" placeholder="Search events, venues…" maxlength="60">
+        <button class="btn btn-glow btn-sm" type="submit">Search</button>
+      </div>
+    </form>
+
+    {% if groups|length > 1 %}
+    <nav class="day-jump" aria-label="Jump to a day" data-reveal>
+      {% for day, items in groups.items() %}
+      <a class="chip" href="#day-{{ day or 'tba' }}">{% if day and day_no(items[0]) %}Day {{ day_no(items[0]) }} · {% endif %}{{ date_label(items[0]) }}</a>
+      {% endfor %}
+    </nav>
+    {% endif %}
+
+    {% for day, items in groups.items() %}
+    <section class="day-block" id="day-{{ day or 'tba' }}" data-reveal>
+      <header class="day-head">
+        <span class="day-num">{{ day[-2:] if day else '··' }}</span>
+        <div>
+          <h2 class="h-lg">{% if day and day_no(items[0]) %}Day {{ day_no(items[0]) }} · {% endif %}{{ date_label(items[0], long=true) if day else 'Date to be announced' }}</h2>
+          <p class="muted">{{ items|length }} event{{ 's' if items|length != 1 }}</p>
+        </div>
+      </header>
+      <ol class="slots">
+        {% for ev in items %}
+        <li class="{{ 'has-tools' if manager }}">
+          <a class="slot" href="{{ url_for('event_detail', slug=ev.slug) }}">
+            <span class="slot-time">{{ time_label(ev) or 'Time TBA' }}</span>
+            <span class="slot-main"><b>{{ ev.name }}</b><small>{{ ev.venue or 'Venue TBA' }} · {{ ev.seats - ev.registered }} of {{ ev.seats }} seats left</small></span>
+            <span class="slot-cat cat-{{ ev.category_slug }}">{{ ev.category_name|title }}</span>
+          </a>
+          {% if manager %}<a class="btn btn-sm slot-edit" href="{{ url_for('admin_event_form', event_id=ev.event_id) }}" aria-label="Edit {{ ev.name|title }}">Edit</a>{% endif %}
+        </li>
+        {% endfor %}
+      </ol>
+    </section>
+    {% else %}
+    <p class="empty-note">No events match. Try another word or vertical.</p>
+    {% endfor %}
+    <p class="muted small-note">{{ total }} matching event{{ 's' if total != 1 }}.</p>
+  </div>
+</section>
+{% endblock %}

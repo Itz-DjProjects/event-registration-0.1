@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>{% block title %}{{ fest.tagline }}{% endblock %} · {{ fest.edition }} · {{ fest.college_short }}</title>
+  <meta name="description" content="{% block description %}{{ fest.edition }}: the annual Business, Cultural and Sports fest of {{ fest.college }}. Explore events, check seats and register with your roll number.{% endblock %}">
+  <meta name="theme-color" content="#07060c">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="{{ fest.edition }} · {{ fest.college_short }}">
+  <meta property="og:title" content="{{ self.title() }} · {{ fest.edition }}">
+  <meta property="og:description" content="{{ fest.edition }}: the annual fest of {{ fest.college }}. {{ fest.verticals_line }}.">
+  <meta property="og:image" content="{{ url_for('static', filename='img/iim-sambalpur-logo.png', _external=True) }}">
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='img/ethos-mark.svg') }}">
+  <script>
+    (function () {
+      var h = document.documentElement;
+      h.classList.add("js");
+      {% if request.endpoint == 'home' %}
+      try {
+        if (!sessionStorage.getItem("ethos-intro") && !matchMedia("(prefers-reduced-motion: reduce)").matches) h.classList.add("intro");
+      } catch (e) {}
+      {% endif %}
+      setTimeout(function () { h.classList.remove("intro"); h.classList.add("ready"); }, 3000);
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kelly+Slab&family=Lalezar&family=Outfit:wght@300;400;500;600;700&display=swap">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/ethos.css') }}">
+  <script src="{{ url_for('static', filename='js/ethos.js') }}" defer></script>
+</head>
+{% set ep = request.endpoint or '' %}
+<body class="{% block body_class %}page{% endblock %}">
+  <a class="skip" href="#main">Skip to content</a>
+
+  {% if ep == 'home' %}
+  <div class="intro-screen" aria-hidden="true">
+    <img class="intro-mark" src="{{ url_for('static', filename='img/ethos-mark.svg') }}" alt="" width="120" height="120">
+    <div class="intro-word">{% for ch in fest.name %}<span style="--i:{{ loop.index0 }}">{{ ch }}</span>{% endfor %}</div>
+    <div class="intro-line"><i></i></div>
+    <p class="intro-sub">{{ fest.college }}</p>
+  </div>
+  {% endif %}
+
+  <header class="nav" data-nav>
+    <div class="nav-inner">
+      <a class="nav-brand" href="{{ url_for('home') }}" aria-label="{{ fest.edition }} home">
+        <span class="nav-emblem"><img src="{{ url_for('static', filename='img/ethos-mark.svg') }}" alt="" width="42" height="42"></span>
+        <span class="nav-word">{{ fest.name }}<em>'{{ fest.year[-2:] }}</em></span>
+      </a>
+
+      <nav class="nav-links" id="nav-links" aria-label="Main">
+        <a href="{{ url_for('events_index') }}" class="{{ 'on' if ep in ('events_index', 'category', 'event_detail', 'register') }}">Events</a>
+        <a href="{{ url_for('schedule') }}" class="{{ 'on' if ep == 'schedule' }}">Schedule</a>
+        <a href="{{ url_for('summary') }}" class="{{ 'on' if ep == 'summary' }}">Summary</a>
+        <a href="{{ url_for('cancel_page') }}" class="{{ 'on' if ep == 'cancel_page' }}">My registration</a>
+        <a href="#contact">Contact</a>
+        <span class="nav-sep" aria-hidden="true"></span>
+        {% if manager %}
+          <a href="{{ url_for('admin') }}" class="{{ 'on' if ep.startswith('admin') }}">Manage</a>
+          <form action="{{ url_for('logout') }}" method="post" class="nav-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="nav-link-btn" type="submit">Sign out</button>
+          </form>
+        {% else %}
+          <a href="{{ url_for('signin') }}" class="{{ 'on' if ep == 'signin' }}">Manager</a>
+        {% endif %}
+      </nav>
+
+      <a class="btn btn-glow nav-cta" href="{{ url_for('events_index') }}">Register</a>
+      <button class="nav-toggle" type="button" aria-controls="nav-links" aria-expanded="false" aria-label="Menu" data-nav-toggle>
+        <span></span><span></span>
+      </button>
+    </div>
+  </header>
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+    <div class="toasts" role="status">
+      {% for category, message in messages %}<div class="toast {{ category }}"><span class="toast-dot" aria-hidden="true"></span>{{ message }}</div>{% endfor %}
+    </div>
+    {% endif %}
+  {% endwith %}
+
+  <main id="main">{% block content %}{% endblock %}</main>
+
+  <footer class="footer" id="contact">
+    <div class="footer-glow" aria-hidden="true"></div>
+    <div class="wrap">
+      <div class="footer-top">
+        <div class="footer-brand">
+          <img class="footer-mark" src="{{ url_for('static', filename='img/ethos-mark.svg') }}" alt="" width="72" height="72" loading="lazy">
+          <p class="footer-word">{{ fest.name }}<em>'{{ fest.year[-2:] }}</em></p>
+          <p class="footer-line">{{ fest.verticals_line }}</p>
+          <p class="muted">The annual fest of {{ fest.college }}.</p>
+          <a class="lockup-plate" href="{{ fest.institute_url }}" target="_blank" rel="noopener" aria-label="{{ fest.college }} website">
+            <img src="{{ url_for('static', filename='img/iim-sambalpur-lockup.png') }}" alt="{{ fest.college }}" width="364" height="41" loading="lazy">
+          </a>
+        </div>
+
+        <div class="footer-col">
+          <h2 class="eyebrow">Explore</h2>
+          <a href="{{ url_for('events_index') }}">All events</a>
+          {% for c in nav_categories %}<a href="{{ url_for('category', slug=c.slug) }}">{{ c.name|title }}</a>{% endfor %}
+          <a href="{{ url_for('schedule') }}">Schedule</a>
+          <a href="{{ url_for('summary') }}">Registration summary</a>
+          <a href="{{ url_for('cancel_page') }}">Check or cancel a registration</a>
+          <a href="{{ url_for('team') }}">Organising team</a>
+        </div>
+
+        <div class="footer-col">
+          <h2 class="eyebrow">Contact</h2>
+          {% if fest.fest_email %}<a href="mailto:{{ fest.fest_email }}">{{ fest.fest_email }}</a>{% endif %}
+          <p class="footer-small">Institute enquiries<br><a href="mailto:{{ fest.institute_email }}">{{ fest.institute_email }}</a></p>
+          {% if contacts %}
+            {% for c in contacts %}<p class="footer-small">{{ c.name|title }}<br><a href="tel:+91{{ c.phone }}">{{ c.phone }}</a></p>{% endfor %}
+          {% else %}
+            <p class="footer-small muted">Organising committee contacts will be announced soon.</p>
+          {% endif %}
+        </div>
+
+        <div class="footer-col">
+          <h2 class="eyebrow">Visit</h2>
+          <p class="footer-small">{{ fest.college }}<br>{{ fest.address }}</p>
+          <a class="map-link" href="{{ fest.map_url }}" target="_blank" rel="noopener">Open in Maps <span aria-hidden="true">↗</span></a>
+          <div class="socials">
+            {% for s in fest.socials %}
+            <a href="{{ s.url }}" target="_blank" rel="noopener" aria-label="{{ s.label }}" title="{{ s.label }}">{% include "icons/" ~ s.kind ~ ".svg" %}</a>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+
+      <div class="footer-bottom">
+        <span>© {{ year }} {{ fest.edition }} · {{ fest.college }}</span>
+        <a class="muted" href="{{ fest.institute_url }}" target="_blank" rel="noopener">iimsambalpur.ac.in ↗</a>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

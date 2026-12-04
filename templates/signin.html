@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf, arrow with context %}
+{% block title %}Manager sign in{% endblock %}
+
+{% block content %}
+<section class="auth">
+  <div class="auth-art" aria-hidden="true">
+    <span class="orb orb-a"></span><span class="orb orb-b"></span>
+    <p class="auth-word">{{ fest.name }}<em>'{{ fest.year[-2:] }}</em></p>
+    <p class="auth-line">{{ fest.verticals_line }}</p>
+  </div>
+  <form class="card auth-card rise" style="--d:0" method="post">
+    {{ csrf() }}
+    <p class="eyebrow"><span class="eyebrow-dot"></span>Managers</p>
+    <h1 class="h-lg">Manager sign in</h1>
+    <p class="muted">For the organising team: add events, change seats and manage registrations. Students don't need an account to register.</p>
+    <div class="fields">
+      <div class="field full">
+        <label for="email">Email</label>
+        <input class="input" id="email" name="email" type="email" value="{{ email }}" required autocomplete="email" autofocus>
+      </div>
+      <div class="field full">
+        <label for="password">Password</label>
+        <input class="input" id="password" name="password" type="password" required autocomplete="current-password">
+      </div>
+    </div>
+    <div class="form-actions"><button class="btn btn-glow btn-lg btn-block" type="submit">Sign in {{ arrow() }}</button></div>
+    <p class="form-foot">Student? <a href="{{ url_for('events_index') }}">Pick an event and register</a></p>
+  </form>
+</section>
+{% endblock %}

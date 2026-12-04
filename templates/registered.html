@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% from "_macros.html" import arrow with context %}
+{% block title %}{{ "You're in" if reg.status == 'confirmed' else 'Waiting list' }} · {{ ev.name|title }}{% endblock %}
+
+{% block content %}
+{% set confirmed = reg.status == 'confirmed' %}
+<section class="form-page art-{{ ev.category_slug }}">
+  <div class="event-glow" aria-hidden="true"></div>
+  <div class="wrap">
+    <div class="ticket rise" style="--d:0">
+      <div class="ticket-main">
+        <p class="eyebrow"><span class="eyebrow-dot"></span>{{ 'Registration confirmed' if confirmed else 'On the waiting list' }}</p>
+        <h1 class="h-lg">{{ "You're in!" if confirmed else "You're in the queue." }}</h1>
+        <p class="ticket-event">{{ ev.name }}</p>
+        <dl class="facts facts-sm">
+          <div><dt>Name</dt><dd>{{ reg.student_name }}</dd></div>
+          <div><dt>Roll number</dt><dd>{{ reg.roll_no }}</dd></div>
+          <div><dt>Date</dt><dd>{{ date_label(ev, long=true) if ev.event_date else 'To be announced' }}</dd></div>
+          <div><dt>Time</dt><dd>{{ time_label(ev) or 'To be announced' }}</dd></div>
+          <div><dt>Status</dt><dd>{% if confirmed %}Seat confirmed{% else %}Number {{ reg.position }} in line{% endif %}</dd></div>
+        </dl>
+        <p class="note">
+          {% if confirmed %}Keep your registration number. You need it with your roll number to check or cancel.
+          {% else %}If a seat frees up, the first student waiting gets it automatically and keeps this same number. Check your status any time on the My registration page.{% endif %}
+        </p>
+      </div>
+      <div class="ticket-stub">
+        <span>Reg. no.</span>
+        <b>#{{ reg.reg_id }}</b>
+        <small>{{ fest.edition }}</small>
+      </div>
+    </div>
+    <div class="form-actions center rise" style="--d:2">
+      <a class="btn btn-glow" href="{{ url_for('event_detail', slug=ev.slug) }}#registered">See who's registered {{ arrow() }}</a>
+      <a class="btn btn-ghost" href="{{ url_for('category', slug=ev.category_slug) }}">More {{ ev.category_name|title }} events</a>
+    </div>
+  </div>
+</section>
+{% endblock %}

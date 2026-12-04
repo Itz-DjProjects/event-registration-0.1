@@ -1,0 +1,55 @@
+{# Reusable ETHOS building blocks #}
+
+{% macro csrf() -%}
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+{%- endmacro %}
+
+{% macro arrow() -%}{% include "icons/arrow.svg" %}{%- endmacro %}
+
+{% macro cat_icon(slug) -%}
+{% if slug in ('business', 'cultural', 'sports', 'experiences') %}{% include "icons/" ~ slug ~ ".svg" %}{% else %}{% include "icons/experiences.svg" %}{% endif %}
+{%- endmacro %}
+
+{% macro events_button(href, label="Explore events") -%}
+<a class="btn btn-glow" href="{{ href }}">{{ label }} {{ arrow() }}</a>
+{%- endmacro %}
+
+{% macro status_badge(ev, short=False) -%}
+{% set left = ev.seats - ev.registered %}
+{% if not ev.is_open %}<span class="badge badge-closed">Closed</span>
+{% elif left <= 0 %}<span class="badge badge-full">Full{% if ev.waiting and not short %} · {{ ev.waiting }} waiting{% endif %}</span>
+{% elif left <= (ev.seats * 0.15)|round(0, 'ceil') %}<span class="badge badge-tba">{{ left }} left</span>
+{% else %}<span class="badge badge-open">Open</span>{% endif %}
+{%- endmacro %}
+
+{% macro seat_bar(ev) -%}
+<div class="seat-bar{{ ' is-full' if ev.registered >= ev.seats }}" role="img" aria-label="{{ ev.registered }} of {{ ev.seats }} seats taken"><i style="--w:{{ fill_pct(ev) }}%"></i></div>
+{%- endmacro %}
+
+{# Compact event card: vertical colour + live seat count. #}
+{% macro event_card(ev, i=0) -%}
+<a class="ev-card art-{{ ev.category_slug }}" href="{{ url_for('event_detail', slug=ev.slug) }}" data-reveal style="--i:{{ i % 6 }}"
+   data-cat="{{ ev.category_slug }}" data-search="{{ (ev.name ~ ' ' ~ ev.tagline ~ ' ' ~ ev.category_name)|lower }}">
+  <div class="ev-top">
+    <span class="ev-icon" aria-hidden="true">{{ cat_icon(ev.category_slug) }}</span>
+    <span class="ev-vert">{{ ev.category_name|title }}</span>
+    {{ status_badge(ev, short=True) }}
+  </div>
+  <h3 class="ev-name">{{ ev.name }}</h3>
+  <p class="ev-tag">{{ ev.tagline or ' ' }}</p>
+  <div class="ev-seats">
+    <span class="ev-left"><b>{{ [ev.seats - ev.registered, 0]|max }}</b> of {{ ev.seats }} left</span>
+    <span class="ev-date">{{ date_label(ev) }}</span>
+  </div>
+  {{ seat_bar(ev) }}
+  <span class="ev-go" aria-hidden="true">{{ arrow() }}</span>
+</a>
+{%- endmacro %}
+
+{% macro section_head(eyebrow, title, sub=None, id=None, align="") -%}
+<div class="section-head {{ align }}" data-reveal>
+  <p class="eyebrow"><span class="eyebrow-dot"></span>{{ eyebrow }}</p>
+  <h2 class="h-xl" {% if id %}id="{{ id }}"{% endif %} data-split>{{ title }}</h2>
+  {% if sub %}<p class="section-sub">{{ sub }}</p>{% endif %}
+</div>
+{%- endmacro %}

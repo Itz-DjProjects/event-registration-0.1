@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Organising team{% endblock %}
+
+{% block content %}
+<section class="page-hero">
+  <div class="page-hero-glow" aria-hidden="true"></div>
+  <div class="wrap">
+    <p class="eyebrow rise" style="--d:0"><span class="eyebrow-dot"></span>{{ fest.edition }} · Team</p>
+    <h1 class="h-hero rise" style="--d:1">The people behind ETHOS.</h1>
+    <p class="section-sub rise" style="--d:2">{{ fest.name }} is organised by the students of {{ fest.college }}. Committee members will be listed here soon.</p>
+  </div>
+</section>
+<section class="section section-tight">
+  <div class="wrap committee-grid">
+    {% for role, people in groups.items() %}
+    <section class="committee card" data-reveal style="--i:{{ loop.index0 % 6 }}">
+      <h2 class="h-md">{{ role }}</h2>
+      {% if people %}
+      <ul class="members">
+        {% for m in people %}
+        <li><span class="coord-av" aria-hidden="true">{{ (m.name.split()|map('first')|join(''))[:2] }}</span>{{ m.name|title }}</li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p class="muted">Members to be announced.</p>
+      {% endif %}
+    </section>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,246 @@
+{% extends "base.html" %}
+{% from "_macros.html" import event_card, cat_icon, arrow, section_head, status_badge, seat_bar with context %}
+{% block title %}{{ fest.tagline }}{% endblock %}
+{% block body_class %}page home{% endblock %}
+
+{% block content %}
+{% set cat_meta = {} %}
+{% for c in site.categories %}{% set _ = cat_meta.update({c.slug: c}) %}{% endfor %}
+
+<!-- ============ HERO ============ -->
+<section class="hero" data-hero>
+  <div class="hero-sky" aria-hidden="true">
+    <span class="orb orb-a"></span><span class="orb orb-b"></span><span class="orb orb-c"></span>
+    <span class="hero-grid"></span>
+    <span class="hero-noise"></span>
+  </div>
+
+  <svg class="orbits" viewBox="0 0 1000 1000" aria-hidden="true" data-parallax="0.12">
+    <defs>
+      <linearGradient id="og1" x1="0" x2="1"><stop offset="0" stop-color="#3b5bff" stop-opacity="0"/><stop offset=".5" stop-color="#3b5bff"/><stop offset="1" stop-color="#2ee6ff" stop-opacity="0"/></linearGradient>
+      <linearGradient id="og2" x1="0" x2="1"><stop offset="0" stop-color="#ff2d87" stop-opacity="0"/><stop offset=".5" stop-color="#ff2d87"/><stop offset="1" stop-color="#ffb23f" stop-opacity="0"/></linearGradient>
+      <linearGradient id="og3" x1="0" x2="1"><stop offset="0" stop-color="#ffb23f" stop-opacity="0"/><stop offset=".5" stop-color="#ffb23f"/><stop offset="1" stop-color="#8a3ffc" stop-opacity="0"/></linearGradient>
+    </defs>
+    <g class="orbit o1"><ellipse cx="500" cy="500" rx="460" ry="150" stroke="url(#og1)"/><circle cx="960" cy="500" r="7" fill="#2ee6ff"/></g>
+    <g class="orbit o2"><ellipse cx="500" cy="500" rx="460" ry="150" stroke="url(#og2)"/><circle cx="40" cy="500" r="7" fill="#ff2d87"/></g>
+    <g class="orbit o3"><ellipse cx="500" cy="500" rx="460" ry="150" stroke="url(#og3)"/><circle cx="960" cy="500" r="6" fill="#ffb23f"/></g>
+  </svg>
+
+  <div class="hero-inner wrap">
+    <a class="hero-host rise" style="--d:0" href="{{ fest.institute_url }}" target="_blank" rel="noopener">
+      <span class="host-emblem"><img src="{{ url_for('static', filename='img/iim-sambalpur-logo.png') }}" alt="" width="28" height="31"></span>
+      <span>{{ fest.college }} presents</span>
+    </a>
+
+    <h1 class="hero-word" aria-label="{{ fest.edition }}">
+      {% for ch in fest.name %}<span class="hw-l" style="--i:{{ loop.index0 }}" aria-hidden="true">{{ ch }}</span>{% endfor %}<span class="hw-year" aria-hidden="true">'{{ fest.year[-2:] }}</span>
+    </h1>
+
+    <p class="hero-tag rise" style="--d:5">{{ fest.tagline }}</p>
+    <p class="hero-verticals rise" style="--d:6">
+      {% for c in categories[:3] %}<a href="{{ url_for('category', slug=c.slug) }}" class="hv hv-{{ c.slug }}">{{ c.name|title }}</a>{% endfor %}
+    </p>
+
+    <div class="hero-when rise" style="--d:7">
+      {% if countdown %}
+      <div class="countdown" data-countdown="{{ countdown.start }}" data-end="{{ countdown.end }}" data-state="{{ countdown.state }}">
+        {% for key, label in [('d', 'Days'), ('h', 'Hours'), ('m', 'Minutes'), ('s', 'Seconds')] %}
+        <div class="cd-box"><b data-cd="{{ key }}">{{ '%02d' % countdown[key] }}</b><span>{{ label }}</span></div>
+        {% endfor %}
+        <p class="cd-live">ETHOS is live now</p>
+      </div>
+      <p class="date-chip"><span class="pulse-dot" aria-hidden="true"></span>{{ fest.dates_label }} · Sambalpur, Odisha</p>
+      {% else %}
+      <p class="date-chip"><span class="pulse-dot" aria-hidden="true"></span>{{ fest.edition }} · {{ fest.dates_label }} · Sambalpur, Odisha</p>
+      {% endif %}
+    </div>
+
+    <div class="hero-ctas rise" style="--d:8">
+      <a class="btn btn-glow btn-lg" href="{{ url_for('events_index') }}">Explore events {{ arrow() }}</a>
+      <a class="btn btn-ghost btn-lg" href="{{ url_for('summary') }}">Live seat count</a>
+    </div>
+  </div>
+
+  <a class="scroll-cue" href="#about" aria-label="Scroll to about"><span></span></a>
+</section>
+
+<!-- ============ MARQUEE ============ -->
+<div class="marquee" aria-hidden="true">
+  <div class="marquee-track">
+    {% for _ in range(2) %}
+      {% for e in events[:14] %}<span>{{ e.name }}</span><i>✦</i>{% endfor %}
+    {% endfor %}
+  </div>
+</div>
+
+<!-- ============ ABOUT ============ -->
+<section class="section about" id="about">
+  <div class="wrap about-grid">
+    <div>
+      {{ section_head("About " ~ fest.name, "Where business meets culture and the game.") }}
+      <p class="lead" data-reveal style="--i:1">{{ fest.about }}</p>
+      <p class="muted" data-reveal style="--i:2">{{ fest.about_more }}</p>
+      <a class="lockup-plate lockup-lg" data-reveal style="--i:3" href="{{ fest.institute_url }}" target="_blank" rel="noopener">
+        <img src="{{ url_for('static', filename='img/iim-sambalpur-lockup.png') }}" alt="{{ fest.college }}" width="420" height="47" loading="lazy">
+      </a>
+    </div>
+    <div class="stat-grid">
+      <div class="stat" data-reveal style="--i:0"><b data-count="{{ totals.events }}">{{ totals.events }}</b><span>Events on the line-up</span></div>
+      <div class="stat" data-reveal style="--i:1"><b data-count="3">3</b><span>Verticals: Business, Cultural, Sports</span></div>
+      <div class="stat" data-reveal style="--i:2"><b data-count="{{ totals.seats }}">{{ totals.seats }}</b><span>Seats across all events</span></div>
+      <div class="stat" data-reveal style="--i:3"><b data-count="{{ totals.registered }}">{{ totals.registered }}</b><span>Seats already taken</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ VERTICALS ============ -->
+<section class="section verticals-sec" id="verticals">
+  <div class="wrap">
+    {{ section_head("The arenas", "Pick your arena.", "Four ways into ETHOS. Every event, competition and night belongs to one of them.") }}
+  </div>
+  <div class="panels wrap">
+    {% for c in categories %}
+    <a class="panel-v art-{{ c.slug }}" href="{{ url_for('category', slug=c.slug) }}" data-reveal style="--i:{{ loop.index0 }}">
+      <span class="pv-pattern" aria-hidden="true"></span>
+      <span class="pv-num" aria-hidden="true">0{{ loop.index }}</span>
+      <span class="pv-icon" aria-hidden="true">{{ cat_icon(c.slug) }}</span>
+      <span class="pv-name">{{ c.name }}</span>
+      <span class="pv-info">
+        <span class="pv-blurb">{{ cat_meta[c.slug].blurb if c.slug in cat_meta else '' }}</span>
+        <span class="pv-count">{{ c.event_count }} events {{ arrow() }}</span>
+      </span>
+    </a>
+    {% endfor %}
+  </div>
+</section>
+
+<!-- ============ FEATURED EVENTS ============ -->
+<section class="section featured" id="events">
+  <div class="wrap featured-head">
+    {{ section_head("Line-up", "Events worth showing up for.") }}
+    <div class="rail-ctrl" data-reveal>
+      <button class="round-btn" type="button" data-rail-prev aria-label="Previous events"><span class="flip">{{ arrow() }}</span></button>
+      <button class="round-btn" type="button" data-rail-next aria-label="Next events">{{ arrow() }}</button>
+    </div>
+  </div>
+  <div class="rail" data-rail tabindex="0" aria-label="Featured events">
+    {% for ev in featured %}{{ event_card(ev, loop.index0) }}{% endfor %}
+    <a class="ev-card ev-card-all" href="{{ url_for('events_index') }}">
+      <span class="all-num">{{ events|length }}</span>
+      <span class="all-label">See every event {{ arrow() }}</span>
+    </a>
+  </div>
+</section>
+
+<!-- ============ LIVE SEAT BOARD ============ -->
+<section class="section board-sec" id="seats">
+  <div class="wrap">
+    {{ section_head("Live seats", "Seats go fast. Every count here is live.", "Every event has a fixed number of seats and the count can never go over it. When an event is full you can join its waiting list.") }}
+    <div class="board-totals" data-reveal>
+      <div><b>{{ totals.registered }}</b><span>registered</span></div>
+      <div><b>{{ totals.seats - totals.registered }}</b><span>seats left</span></div>
+      <div><b>{{ totals.full_events }}</b><span>events full</span></div>
+      <div><b>{{ totals.waiting }}</b><span>on waiting lists</span></div>
+    </div>
+    <ol class="board">
+      {% for ev in board %}
+      <li data-reveal style="--i:{{ loop.index0 % 6 }}">
+        <a class="board-row art-{{ ev.category_slug }}" href="{{ url_for('event_detail', slug=ev.slug) }}">
+          <span class="board-icon" aria-hidden="true">{{ cat_icon(ev.category_slug) }}</span>
+          <span class="board-name"><b>{{ ev.name }}</b><small>{{ ev.category_name|title }} · {{ date_label(ev) }}</small></span>
+          <span class="board-bar">{{ seat_bar(ev) }}<small>{{ ev.registered }} / {{ ev.seats }}</small></span>
+          {{ status_badge(ev) }}
+        </a>
+      </li>
+      {% endfor %}
+    </ol>
+    <a class="text-link" href="{{ url_for('summary') }}">Registrations for every event {{ arrow() }}</a>
+  </div>
+</section>
+
+<!-- ============ PERFORMANCES & EXPERIENCES ============ -->
+{% set wanted = ['pronite', 'comedy-night', 'battle-of-bands', 'dj-night', 'keynote-session', 'skill-workshop'] %}
+{% set exp = [] %}
+{% for slug in wanted %}{% for e in events if e.slug == slug %}{% set _ = exp.append(e) %}{% endfor %}{% endfor %}
+{% if exp|length < 6 %}{% for e in (by_cat.get('cultural', []) + by_cat.get('experiences', [])) if e not in exp %}{% if exp|length < 6 %}{% set _ = exp.append(e) %}{% endif %}{% endfor %}{% endif %}
+<section class="section experiences" id="experiences">
+  <div class="wrap">
+    {{ section_head("Performances & experiences", "After the cases, the stage lights up.", "Concerts, comedy, competitions and workshops: the moments people talk about after ETHOS.") }}
+    <div class="bento">
+      {% for ev in exp %}
+      <a class="bento-tile b{{ loop.index }} art-{{ ev.category_slug }}" href="{{ url_for('event_detail', slug=ev.slug) }}" data-reveal style="--i:{{ loop.index0 }}">
+        <span class="pv-pattern" aria-hidden="true"></span>
+        <span class="bento-icon" aria-hidden="true">{{ cat_icon(ev.category_slug) }}</span>
+        <span class="bento-text">
+          <small>{{ ev.tagline or ev.category_name|title }} · {{ date_label(ev) }}</small>
+          <b>{{ ev.name }}</b>
+          <span class="bento-desc">{{ ev.description }}</span>
+        </span>
+      </a>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- ============ GUESTS ============ -->
+<section class="section guests" id="guests">
+  <div class="wrap">
+    {{ section_head("Guests & speakers", "Faces on the ETHOS stage.", "The line-up will be revealed closer to the fest. Watch this space.") }}
+    <div class="guest-grid">
+      {% for g in site.guests %}
+      <article class="guest" data-reveal style="--i:{{ loop.index0 }}">
+        <div class="guest-photo {{ 'is-tba' if not g.name }}">
+          {% if g.photo %}<img src="{{ url_for('static', filename='img/' ~ g.photo) }}" alt="{{ g.name }}" loading="lazy">
+          {% else %}<span class="guest-q" aria-hidden="true">?</span>{% endif %}
+        </div>
+        <p class="guest-role">{{ g.role }}</p>
+        <h3>{{ g.name or 'To be announced' }}</h3>
+        <p class="muted">{{ g.night }}</p>
+      </article>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- ============ UPDATES + FAQ ============ -->
+<section class="section faq-sec" id="faq">
+  <div class="wrap faq-grid">
+    <div>
+      {{ section_head("Updates", "What's new.") }}
+      {% for a in announcements %}
+      <article class="update" data-reveal style="--i:{{ loop.index0 }}">
+        <span class="update-dot" aria-hidden="true"></span>
+        <div><h3>{{ a.title }}</h3>{% if a.body %}<p>{{ a.body }}</p>{% endif %}</div>
+      </article>
+      {% else %}
+      <p class="muted">No updates yet.</p>
+      {% endfor %}
+    </div>
+    <div>
+      {{ section_head("FAQ", "Good questions.") }}
+      <div class="faqs">
+        {% for f in faqs %}
+        <details class="faq" data-reveal style="--i:{{ loop.index0 }}">
+          <summary>{{ f.question }}<span class="faq-plus" aria-hidden="true"></span></summary>
+          <p>{{ f.answer }}</p>
+        </details>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ REGISTER BAND ============ -->
+<section class="register-band" id="register">
+  <div class="band-glow" aria-hidden="true"></div>
+  <div class="wrap band-inner" data-reveal>
+    <p class="eyebrow"><span class="eyebrow-dot"></span>Registration</p>
+    <h2 class="band-title" data-split>Your arena is waiting.</h2>
+    <p class="section-sub">No account needed. Pick an event, enter your name and roll number, and get your registration number on the spot.</p>
+    <div class="hero-ctas">
+      <a class="btn btn-glow btn-lg" href="{{ url_for('events_index') }}">Pick an event {{ arrow() }}</a>
+      <a class="btn btn-ghost btn-lg" href="{{ url_for('cancel_page') }}">Check or cancel</a>
+    </div>
+  </div>
+</section>
+{% endblock %}

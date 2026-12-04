@@ -1,0 +1,135 @@
+{
+ "fest": {
+  "name": "ETHOS",
+  "edition": "ETHOS'27",
+  "year": "2027",
+  "tagline": "Three arenas. One spirit.",
+  "verticals_line": "Business · Culture · Sports",
+  "dates_label": "13–16 January 2027",
+  "about": "ETHOS is the annual fest of the Indian Institute of Management Sambalpur: four days of business competitions, cultural performances and sports, hosted on the IIM Sambalpur campus in Odisha.",
+  "about_more": "Its three verticals, Business, Cultural and Sports, bring students from campuses across the country together to compete, perform and connect. ETHOS is organised by the students of IIM Sambalpur.",
+  "college": "Indian Institute of Management Sambalpur",
+  "college_short": "IIM Sambalpur",
+  "address": "Basantpur, Near Goshala, Sambalpur, Odisha 768025, India",
+  "institute_url": "https://iimsambalpur.ac.in/",
+  "institute_email": "info@iimsambalpur.ac.in",
+  "fest_email": "",
+  "map_url": "https://www.google.com/maps/search/?api=1&query=Indian+Institute+of+Management+Sambalpur+Basantpur+Sambalpur",
+  "socials": [
+   {
+    "label": "ETHOS on X",
+    "kind": "x",
+    "url": "https://x.com/ethos_iimsbp"
+   },
+   {
+    "label": "ETHOS on Facebook",
+    "kind": "facebook",
+    "url": "https://www.facebook.com/ethos.iimsbp/"
+   },
+   {
+    "label": "IIM Sambalpur on Instagram",
+    "kind": "instagram",
+    "url": "https://www.instagram.com/iim_sambalpur/"
+   },
+   {
+    "label": "IIM Sambalpur on LinkedIn",
+    "kind": "linkedin",
+    "url": "https://www.linkedin.com/school/indian-institute-of-management-sambalpur"
+   },
+   {
+    "label": "IIM Sambalpur on YouTube",
+    "kind": "youtube",
+    "url": "https://www.youtube.com/@PRMediaCommitteeIIMSambalpur"
+   }
+  ],
+  "start_date": "2027-01-13",
+  "end_date": "2027-01-16"
+ },
+ "categories": [
+  {
+   "slug": "business",
+   "name": "BUSINESS",
+   "blurb": "Case competitions, pitches and quizzes for sharp minds."
+  },
+  {
+   "slug": "cultural",
+   "name": "CULTURAL",
+   "blurb": "Music, dance, theatre and the big nights under the lights."
+  },
+  {
+   "slug": "sports",
+   "name": "SPORTS",
+   "blurb": "Inter-college tournaments on field and court."
+  },
+  {
+   "slug": "experiences",
+   "name": "EXPERIENCES",
+   "blurb": "Talks, workshops, games and everything in between."
+  }
+ ],
+ "contacts": [],
+ "faqs": [
+  {
+   "q": "What is ETHOS?",
+   "a": "ETHOS is the annual fest of IIM Sambalpur, with three verticals: Business, Cultural and Sports. ETHOS'27 runs for four days, 13–16 January 2027, on the IIM Sambalpur campus."
+  },
+  {
+   "q": "When is ETHOS'27?",
+   "a": "The dates will be announced soon. Each event shows its date once it is confirmed, and the countdown starts automatically."
+  },
+  {
+   "q": "How do I register for an event?",
+   "a": "Open the event, enter your name and roll number and press Register. You get a registration number straight away. No account is needed."
+  },
+  {
+   "q": "Can I register for the same event twice?",
+   "a": "No. Each roll number can register for an event only once."
+  },
+  {
+   "q": "What if an event is full?",
+   "a": "You can join its waiting list. If someone cancels, the first person waiting gets the seat automatically and keeps the same registration number."
+  },
+  {
+   "q": "How do I cancel?",
+   "a": "Use the Cancel page with your registration number and roll number. Your seat goes back to the event (or to the first person waiting) at once."
+  }
+ ],
+ "committees": [
+  "Core Team",
+  "Business",
+  "Cultural",
+  "Sports",
+  "Sponsorship & PR",
+  "Media & Design",
+  "Hospitality"
+ ],
+ "committee": [],
+ "guests": [
+  {
+   "role": "Headline Artist",
+   "night": "Pronite",
+   "name": ""
+  },
+  {
+   "role": "Keynote Speaker",
+   "night": "Leadership Talk",
+   "name": ""
+  },
+  {
+   "role": "Stand-up Comedian",
+   "night": "Comedy Night",
+   "name": ""
+  },
+  {
+   "role": "Panel Guest",
+   "night": "Leadership Panel",
+   "name": ""
+  }
+ ],
+ "announcements": [
+  {
+   "title": "ETHOS'27 is on its way",
+   "body": "Dates and the full line-up will be announced soon. Registration is open: pick an event and grab your seat."
+  }
+ ]
+}

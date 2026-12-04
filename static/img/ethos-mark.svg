@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-114 -114 228 228" role="img" aria-label="ETHOS">
+  <defs>
+    <g id="ef">
+      <circle cx="1" cy="-83" r="10.5"/>
+      <path d="M-47 -82C-35 -66-18 -60-3 -65C10 -70 27 -85 46 -97C36 -75 22 -58 8 -50C-3 -44-12 -36-15 -24C-22 -35-21 -46-15 -54C-28 -56-41 -66-47 -82Z"/>
+    </g>
+  </defs>
+  <use href="#ef" fill="#ea2a90"/>
+  <use href="#ef" fill="#1f80db" transform="rotate(60)"/>
+  <use href="#ef" fill="#17b4ae" transform="rotate(120)"/>
+  <use href="#ef" fill="#ff8b1f" transform="rotate(180)"/>
+  <use href="#ef" fill="#ffc41e" transform="rotate(240)"/>
+  <use href="#ef" fill="#9b31b2" transform="rotate(300)"/>
+</svg>

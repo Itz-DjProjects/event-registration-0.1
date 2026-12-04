@@ -19,6 +19,15 @@ How they are kept:
   - Cancelling deletes the row first and only gives the seat back if that
     DELETE removed exactly one row. A second cancel finds nothing to delete.
 
+Exceptions used:
+  ActionRefused   we say "no" to the user (bad input, duplicate, closed...);
+                  app.py shows the message on the page.
+  EventFull       a kind of ActionRefused: no seat left (offer the waiting list).
+  DataFileError   schema.sql or a data/*.json file is missing or wrong.
+  sqlite3.IntegrityError  a CHECK/UNIQUE rule fired: turned into ActionRefused.
+  sqlite3.Error   anything else from the database: the transaction is rolled
+                  back and app.py shows a "try again" page.
+
 Routes live in app.py; this file has no Flask code.
 """
 
@@ -27,16 +36,28 @@ import os
 import re
 import sqlite3
 from contextlib import contextmanager
-from datetime import date, datetime
+from datetime import date, datetime, timedelta, timezone
 
 from werkzeug.security import check_password_hash, generate_password_hash
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-DB_PATH = os.environ.get("ETHOS_DB", os.path.join(BASE_DIR, "ethos.db"))
 SCHEMA_PATH = os.path.join(BASE_DIR, "schema.sql")
 DATA_DIR = os.path.join(BASE_DIR, "data")
 
+# On Vercel the project folder is read-only; only /tmp can be written.
+ON_VERCEL = bool(os.environ.get("VERCEL"))
+DEFAULT_DB = "/tmp/ethos.db" if ON_VERCEL else os.path.join(BASE_DIR, "ethos.db")
+DB_PATH = os.environ.get("ETHOS_DB") or DEFAULT_DB
+
 MAX_SEATS = 1000
+LOCK_WAIT = 10          # seconds to wait for a busy database before giving up
+
+# The fest runs on Indian time, whatever time zone the server uses.
+IST = timezone(timedelta(hours=5, minutes=30), "IST")
+
+
+class DataFileError(RuntimeError):
+    """A file in data/ is missing or has a mistake. The message says which."""
 
 
 # ---------------------------------------------------------------------------
@@ -44,8 +65,12 @@ MAX_SEATS = 1000
 # ---------------------------------------------------------------------------
 
 def connect(path=None):
+    path = path or DB_PATH
+    folder = os.path.dirname(os.path.abspath(path))
+    os.makedirs(folder, exist_ok=True)
     # isolation_level=None: we start and end transactions ourselves.
-    db = sqlite3.connect(path or DB_PATH, isolation_level=None, timeout=10)
+    # timeout: wait up to LOCK_WAIT seconds for another writer instead of failing.
+    db = sqlite3.connect(path, isolation_level=None, timeout=LOCK_WAIT)
     db.row_factory = sqlite3.Row
     db.execute("PRAGMA foreign_keys = ON")
     return db
@@ -58,15 +83,22 @@ def transaction(db):
     db.execute("BEGIN IMMEDIATE")
     try:
         yield
-    except BaseException:
-        db.execute("ROLLBACK")
-        raise
-    else:
         db.execute("COMMIT")
+    except BaseException:
+        # Also covers a failed COMMIT, so the connection is never left
+        # half way through a transaction.
+        if db.in_transaction:
+            db.execute("ROLLBACK")
+        raise
+
+
+def now():
+    """The current time in India."""
+    return datetime.now(IST).replace(tzinfo=None)
 
 
 def now_text():
-    return datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    return now().strftime("%Y-%m-%d %H:%M:%S")
 
 
 def parse_date(text):
@@ -85,7 +117,9 @@ class EventFull(ActionRefused):
     """The event has no seats left."""
 
 
-NAME_RULE = re.compile(r"^[A-Za-z][A-Za-z .'-]*$")
+# A name starts with a letter and has only letters (any language), spaces,
+# dots, hyphens and apostrophes.
+NAME_RULE = re.compile(r"^[^\W\d_](?:[^\W\d_]|[ .'-])*$")
 ROLL_RULE = re.compile(r"^[A-Z0-9][A-Z0-9/_-]{2,19}$")
 EMAIL_RULE = re.compile(r"^[^@\s]+@[^@\s]+\.[A-Za-z]{2,}$")
 
@@ -182,8 +216,8 @@ def clean_email(text):
 def clean_slug(text):
     slug = re.sub(r"[^a-z0-9]+", "-", (text or "").lower()).strip("-")
     if len(slug) < 3:
-        raise ActionRefused("Event name must have at least 3 letters.")
-    return slug[:60]
+        raise ActionRefused("Event name must have at least 3 letters or digits (A-Z, 0-9).")
+    return slug[:60].rstrip("-")
 
 
 # ---------------------------------------------------------------------------
@@ -226,8 +260,11 @@ def search_events(db, category=None, q=None, on_date=None):
         where.append("e.event_date = ?")
         args.append(on_date)
     if q:
-        where.append("(e.name LIKE ? OR e.tagline LIKE ? OR e.venue LIKE ?)")
-        args += [f"%{q}%"] * 3
+        # % and _ in the search box are matched as plain characters.
+        like = "%" + re.sub(r"([\\%_])", r"\\\1", q) + "%"
+        where.append("(e.name LIKE ? ESCAPE '\\' OR e.tagline LIKE ? ESCAPE '\\' "
+                     "OR e.venue LIKE ? ESCAPE '\\')")
+        args += [like] * 3
     sql = EVENT_SELECT + ("WHERE " + " AND ".join(where) if where else "")
     return db.execute(sql + ORDER, args).fetchall()
 
@@ -245,8 +282,8 @@ def summary(db):
     return db.execute(
         "SELECT e.event_id, e.slug, e.name, e.event_date, e.seats, e.registered, e.is_open, "
         "  c.slug AS category_slug, c.name AS category_name, "
-        "  SUM(r.status = 'confirmed') AS confirmed, "
-        "  SUM(r.status = 'waiting') AS waiting "
+        "  COALESCE(SUM(r.status = 'confirmed'), 0) AS confirmed, "
+        "  COALESCE(SUM(r.status = 'waiting'), 0) AS waiting "
         "FROM events e JOIN categories c ON c.category_id = e.category_id "
         "LEFT JOIN registrations r ON r.event_id = e.event_id "
         "GROUP BY e.event_id" + ORDER).fetchall()
@@ -330,7 +367,7 @@ def check_open(event):
     if not event["is_open"]:
         raise ActionRefused("Registration for this event is closed.")
     day = parse_date(event["event_date"])
-    if day and day < date.today():
+    if day and day < now().date():
         raise ActionRefused("This event has already happened, so registration is closed.")
 
 
@@ -361,9 +398,14 @@ def register(db, event_id, student_name, roll_no, waitlist=False):
         else:
             raise EventFull(f"Sorry, {event['name']} is full: all {event['seats']} "
                             "seats are taken.")
-        cur = db.execute("INSERT INTO registrations (event_id, student_name, roll_no, "
-                         "status, registered_at) VALUES (?, ?, ?, ?, ?)",
-                         (event_id, student_name, roll_no, status, now_text()))
+        try:
+            cur = db.execute("INSERT INTO registrations (event_id, student_name, roll_no, "
+                             "status, registered_at) VALUES (?, ?, ?, ?, ?)",
+                             (event_id, student_name, roll_no, status, now_text()))
+        except sqlite3.IntegrityError:
+            # UNIQUE (event_id, roll_no) is the safety net behind the check above.
+            # Raising here also rolls back the seat taken a moment ago.
+            raise ActionRefused(f"Roll number {roll_no} is already registered for this event.")
         return lookup(db, cur.lastrowid, roll_no)
 
 
@@ -446,7 +488,7 @@ def change_seats(db, event_id, seats):
         if cur.rowcount != 1:
             raise ActionRefused(f"Seats cannot go below {event['registered']}: that many "
                                 "students are already registered.")
-        return event, fill_from_waiting_list(db, event_id)
+        return event, seats, fill_from_waiting_list(db, event_id)
 
 
 def delete_event(db, event_id):
@@ -460,7 +502,9 @@ def delete_event(db, event_id):
         if count:
             raise ActionRefused(f"Cannot delete {event['name']}: it has {count} "
                                 "registration(s). Close registration instead.")
-        db.execute("DELETE FROM events WHERE event_id = ? AND registered = 0", (event_id,))
+        cur = db.execute("DELETE FROM events WHERE event_id = ? AND registered = 0", (event_id,))
+        if cur.rowcount != 1:
+            raise ActionRefused(f"Cannot delete {event['name']}: it still has seats taken.")
         return event
 
 
@@ -497,9 +541,12 @@ def add_manager(db, name, email, password):
     with transaction(db):
         if db.execute("SELECT 1 FROM users WHERE email = ?", (email,)).fetchone():
             raise ActionRefused(f"{email} is already a manager.")
-        db.execute("INSERT INTO users (name, email, password_hash, created_at) "
-                   "VALUES (?, ?, ?, ?)",
-                   (name, email, generate_password_hash(password), now_text()))
+        try:
+            db.execute("INSERT INTO users (name, email, password_hash, created_at) "
+                       "VALUES (?, ?, ?, ?)",
+                       (name, email, generate_password_hash(password), now_text()))
+        except sqlite3.IntegrityError:
+            raise ActionRefused(f"{email} is already a manager.")
     return name
 
 
@@ -526,16 +573,42 @@ def change_password(db, user_id, current, new):
                    (generate_password_hash(new), user_id))
 
 
+def read_text_file(path):
+    """Read a file the app ships with. A missing or unreadable file stops the
+    app with a message naming the file, instead of a long traceback."""
+    try:
+        with open(path, encoding="utf-8") as f:
+            return f.read()
+    except FileNotFoundError:
+        raise DataFileError(f"{os.path.relpath(path, BASE_DIR)} is missing. "
+                            "Put it back from the project zip or GitHub.")
+    except (OSError, UnicodeDecodeError) as e:
+        raise DataFileError(f"Cannot read {os.path.relpath(path, BASE_DIR)}: {e}")
+
+
+def read_json_file(name):
+    """Load data/<name>. A JSON mistake is reported with its line number."""
+    path = os.path.join(DATA_DIR, name)
+    try:
+        return json.loads(read_text_file(path))
+    except json.JSONDecodeError as e:
+        raise DataFileError(f"data/{name} has a mistake on line {e.lineno}, "
+                            f"column {e.colno}: {e.msg}.")
+
+
 def init_db(path=None):
+    """Create the tables (if needed) and fill an empty database from data/."""
+    schema = read_text_file(SCHEMA_PATH)
     db = connect(path)
-    with open(SCHEMA_PATH, encoding="utf-8") as f:
-        db.executescript(f.read())
-    upgrade(db)
-    if db.execute("SELECT COUNT(*) FROM categories").fetchone()[0] == 0:
-        seed(db)
-    else:
-        fill_timeline(db)
-    db.close()
+    try:
+        db.executescript(schema)
+        upgrade(db)
+        if db.execute("SELECT COUNT(*) FROM categories").fetchone()[0] == 0:
+            seed(db)
+        else:
+            fill_timeline(db)
+    finally:
+        db.close()
 
 
 def upgrade(db):
@@ -547,8 +620,34 @@ def upgrade(db):
 
 
 def load_events():
-    with open(os.path.join(DATA_DIR, "events.json"), encoding="utf-8") as f:
-        return json.load(f)
+    """data/events.json, checked so a typo there cannot break a page later."""
+    events = read_json_file("events.json")
+    if not isinstance(events, list) or not events:
+        raise DataFileError("data/events.json must be a list of events.")
+    cat_slugs = {c["slug"] for c in site()["categories"]}
+    seen = set()
+    for i, ev in enumerate(events, 1):
+        where = f"data/events.json, event {i}"
+        if not isinstance(ev, dict):
+            raise DataFileError(f"{where} is not an object.")
+        for key in ("slug", "category", "name", "tagline", "description", "venue", "seats", "sort"):
+            if key not in ev:
+                raise DataFileError(f"{where} has no \"{key}\".")
+        if ev["slug"] in seen:
+            raise DataFileError(f"{where}: slug \"{ev['slug']}\" is used twice.")
+        seen.add(ev["slug"])
+        if ev["category"] not in cat_slugs:
+            raise DataFileError(f"{where}: unknown category \"{ev['category']}\".")
+        if not isinstance(ev["seats"], int) or not 1 <= ev["seats"] <= MAX_SEATS:
+            raise DataFileError(f"{where}: seats must be a whole number from 1 to {MAX_SEATS}.")
+        try:
+            if ev.get("date"):
+                datetime.strptime(ev["date"], "%Y-%m-%d")
+            start, end = clean_times(ev.get("start"), ev.get("end"))
+        except (ValueError, ActionRefused) as e:
+            raise DataFileError(f"{where}: bad date or time ({e}).")
+        ev["start"], ev["end"] = start, end
+    return events
 
 
 def fill_timeline(db):
@@ -601,14 +700,23 @@ def seed(db):
 _SITE = {"mtime": None, "data": None}
 
 
+SITE_KEYS = ("fest", "categories", "faqs", "contacts", "announcements")
+
+
 def site():
     """data/site.json, re-read only when the file changes."""
     path = os.path.join(DATA_DIR, "site.json")
-    mtime = os.path.getmtime(path)
+    try:
+        mtime = os.path.getmtime(path)
+    except OSError:
+        raise DataFileError("data/site.json is missing. "
+                            "Put it back from the project zip or GitHub.")
     if _SITE["mtime"] != mtime:
-        with open(path, encoding="utf-8") as f:
-            _SITE["data"] = json.load(f)
-        _SITE["mtime"] = mtime
+        data = read_json_file("site.json")
+        missing = [k for k in SITE_KEYS if k not in data] if isinstance(data, dict) else SITE_KEYS
+        if missing:
+            raise DataFileError("data/site.json is missing: " + ", ".join(missing) + ".")
+        _SITE["data"], _SITE["mtime"] = data, mtime
     return _SITE["data"]
 
 

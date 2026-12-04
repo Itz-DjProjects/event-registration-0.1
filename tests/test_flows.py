@@ -5,6 +5,7 @@ Run:  .venv/bin/python tests/test_flows.py
 """
 import os
 import re
+import shutil
 import sqlite3
 import sys
 import tempfile
@@ -263,7 +264,7 @@ check(people.count("SPR0") == 4, "manager sees who is registered")
 rid = int(re.search(r"/admin/registrations/(\d+)/cancel", people).group(1))
 r = post(mgr, f"/admin/registrations/{rid}/cancel", {})
 check("Cancelled registration" in text(r) and counts("case-sprint")[1] == 3, "manager cancels a registration")
-csv = text(mgr.get(f"/admin/events/{sprint}/registrations.csv"))
+csv = text(mgr.get(f"/admin/events/{sprint}/registrations.csv")).lstrip("\ufeff")
 check(csv.startswith("reg_no,student_name,roll_no") and "SPR010" in csv, "CSV export")
 post(mgr, "/admin/announcements", {"title": "Case brief released", "body": "Check the event page."})
 check("Case brief released" in text(student.get("/")), "announcement shows on home page")
@@ -333,5 +334,101 @@ db.close()
 check(bad == 0 and over == 0, "every counter matches its rows and none is over its seats")
 page = text(student.get("/summary"))
 check("CASE SPRINT" in page and "Registrations" in page, "summary page renders the table")
+
+print("Exception handling")
+# Input checks: every bad input becomes a message, never a crash.
+for name, roll, expect in [("", "MBA1", "enter the name"), ("Riya2", "MBA101", "only have letters"),
+                           ("Riya", "", "enter your roll number"), ("Riya", "AB", "3 to 20"),
+                           ("Riya", "MBA#1", "3 to 20"), ("R" * 60, "MBA102", "too long")]:
+    try:
+        core.register(core.connect(), 1, name, roll)
+        check(False, f"bad input refused: {name[:10]!r} / {roll!r}")
+    except core.ActionRefused as e:
+        check(expect in str(e), f"bad input refused with a message: {name[:10]!r} / {roll!r}")
+r = register(student, "brandbaazi", "José Núñez", "MBA555")
+check("Registration confirmed" in text(r), "names in any language are accepted")
+for bad, expect in [("abc", "whole number"), ("0", "between"), ("", "enter the registration number")]:
+    r = post(student, "/cancel", {"reg_id": bad, "roll_no": "MBA555", "action": "find"}, "/cancel")
+    check(r.status_code == 200 and expect in text(r), f"cancel with reg. no. {bad!r} -> message")
+
+# Database: a locked database gives a "try again" page, rolls back, and is logged.
+core.LOCK_WAIT = 0.2
+locker = core.connect()
+locker.execute("BEGIN IMMEDIATE")
+before = counts("brandbaazi")
+r = register(student, "brandbaazi", "Lock Test", "MBA556")
+check(r.status_code == 503 and "Nothing was saved" in text(r), "locked database -> 503 page, not a crash")
+locker.execute("ROLLBACK")
+locker.close()
+core.LOCK_WAIT = 10
+check(counts("brandbaazi") == before, "nothing half-saved while the database was locked")
+log_file = os.path.join(A.STATE_DIR, "logs", "errors.log")
+check(os.path.exists(log_file) and "database is locked" in open(log_file, encoding="utf-8").read(),
+      "database error written to logs/errors.log")
+check(student.get("/api/events/nope").get_json() == {"error": "not found"}, "API 404 is JSON")
+
+# A failed step inside a transaction undoes the earlier steps.
+db = core.connect()
+seats_before = counts("brandbaazi")
+try:
+    with core.transaction(db):
+        core.take_seat(db, db.execute("SELECT event_id FROM events WHERE slug='brandbaazi'").fetchone()[0])
+        raise core.ActionRefused("stop half way")
+except core.ActionRefused:
+    pass
+check(counts("brandbaazi") == seats_before and not db.in_transaction, "transaction rolls back on error")
+db.close()
+
+# Request limits and headers.
+r = student.post("/cancel", data={"reg_id": "1", "roll_no": "x" * 70000})
+check(r.status_code == 413, "a huge form is refused (413)")
+r = student.get("/")
+check(r.headers.get("X-Frame-Options") == "DENY", "security headers are sent")
+r = student.post("/admin/events/1/delete", data={"csrf_token": token(student, "/cancel")})
+check(r.status_code == 302 and "next=" not in r.headers["Location"], "signed-out POST goes to sign-in")
+
+# Search treats % and _ as plain text.
+check(student.get("/api/events?q=%25").get_json() == [], "search for % does not match everything")
+check(all(row["waiting"] == 0 or row["waiting"] for row in student.get("/api/summary").get_json()),
+      "summary never shows an empty value")
+
+print("File handling")
+data_dir = core.DATA_DIR
+tmp = tempfile.mkdtemp()
+core.DATA_DIR = tmp
+try:
+    core.load_events()
+    check(False, "missing events.json")
+except core.DataFileError as e:
+    check("events.json is missing" in str(e), "missing data file -> clear message")
+with open(os.path.join(tmp, "events.json"), "w", encoding="utf-8") as f:
+    f.write('[{"slug": "x",}]')
+try:
+    core.load_events()
+    check(False, "broken JSON")
+except core.DataFileError as e:
+    check("line 1" in str(e), "broken JSON -> message with the line number")
+core.DATA_DIR = data_dir
+with open(os.path.join(data_dir, "events.json"), encoding="utf-8") as f:
+    good = f.read()
+for broken, expect in [('"seats": 40', '"seats": 0'), ('"start": "12:00"', '"start": "25:00"'),
+                       ('"category": "business"', '"category": "nope"')]:
+    core.DATA_DIR = tmp
+    with open(os.path.join(tmp, "events.json"), "w", encoding="utf-8") as f:
+        f.write(good.replace(broken, expect, 1))
+    shutil.copy(os.path.join(data_dir, "site.json"), os.path.join(tmp, "site.json"))
+    try:
+        core.load_events()
+        check(False, f"bad value {expect}")
+    except core.DataFileError as e:
+        check("event 1" in str(e), f"bad value in events.json ({expect}) -> message names the event")
+core.DATA_DIR = data_dir
+try:
+    core.read_text_file(os.path.join(core.BASE_DIR, "no-such-schema.sql"))
+    check(False, "missing schema")
+except core.DataFileError as e:
+    check("is missing" in str(e), "missing schema.sql -> clear message")
+csv_text = text(mgr.get(f"/admin/events/{sprint}/registrations.csv"))
+check(csv_text.startswith("﻿"), "CSV opens as UTF-8 in Excel")
 
 print(f"\nAll {passed} checks passed.")

@@ -19,8 +19,10 @@ The seat rules live in core.py.
 
 import csv
 import io
+import logging
 import os
 import secrets
+import sqlite3
 from datetime import datetime
 from functools import wraps
 from urllib.parse import urlparse
@@ -34,21 +36,52 @@ from core import ActionRefused, EventFull
 
 app = Flask(__name__)
 
+# Writable folder for the secret key and the error log
+# (/tmp on Vercel, where the project folder is read-only).
+STATE_DIR = "/tmp" if core.ON_VERCEL else core.BASE_DIR
+
+
+def setup_error_log():
+    """Unexpected errors are also written to logs/errors.log for the managers."""
+    try:
+        folder = os.path.join(STATE_DIR, "logs")
+        os.makedirs(folder, exist_ok=True)
+        handler = logging.FileHandler(os.path.join(folder, "errors.log"), encoding="utf-8")
+    except OSError:
+        return                      # no writable folder: errors still go to the console
+    handler.setLevel(logging.ERROR)
+    handler.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(message)s"))
+    app.logger.addHandler(handler)
+
 
 def load_secret_key():
-    """Use ETHOS_SECRET, else a random key saved next to the app (not in code)."""
+    """Use ETHOS_SECRET, else a random key saved in .secret_key (never in the code)."""
     if os.environ.get("ETHOS_SECRET"):
         return os.environ["ETHOS_SECRET"]
-    path = os.path.join(core.BASE_DIR, ".secret_key")
-    if not os.path.exists(path):
-        with open(path, "w") as f:
-            f.write(secrets.token_hex(32))
-        os.chmod(path, 0o600)
-    return open(path).read().strip()
+    path = os.path.join(STATE_DIR, ".secret_key")
+    try:
+        if not os.path.exists(path):
+            with open(path, "w") as f:
+                f.write(secrets.token_hex(32))
+            os.chmod(path, 0o600)
+        with open(path) as f:
+            key = f.read().strip()
+        if key:
+            return key
+    except OSError as e:
+        app.logger.warning("Cannot use %s (%s); using a temporary key.", path, e)
+    # Fallback: works, but sign-ins end when the app restarts.
+    return secrets.token_hex(32)
 
 
+setup_error_log()
 app.secret_key = load_secret_key()
-app.config.update(SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE="Lax")
+app.config.update(
+    SESSION_COOKIE_HTTPONLY=True,
+    SESSION_COOKIE_SAMESITE="Lax",
+    SESSION_COOKIE_SECURE=core.ON_VERCEL,     # Vercel always serves HTTPS
+    MAX_CONTENT_LENGTH=64 * 1024,             # forms here are tiny; refuse huge posts
+)
 
 
 # ---------------------------------------------------------------------------
@@ -81,7 +114,9 @@ def manager_required(view):
     def wrapper(*args, **kwargs):
         if current_manager() is None:
             flash("Managers only. Please sign in.", "info")
-            return redirect(url_for("signin", next=request.full_path.rstrip("?")))
+            # After signing in, come back to this page (only for pages, not form posts).
+            back = request.full_path.rstrip("?") if request.method == "GET" else None
+            return redirect(url_for("signin", next=back))
         return view(*args, **kwargs)
     return wrapper
 
@@ -156,15 +191,23 @@ def fill_pct(ev):
 
 @app.context_processor
 def inject_globals():
-    db = get_db()
-    first, last = core.fest_dates(db)
+    try:
+        db = get_db()
+        first, last = core.fest_dates(db)
+        manager = current_manager()
+        contacts = db.execute("SELECT * FROM contacts ORDER BY sort").fetchall()
+        nav_categories = core.categories(db)
+    except sqlite3.Error:
+        # The database is unavailable: still draw the page (e.g. the error page).
+        first = last = manager = None
+        contacts, nav_categories = [], []
     return {
         "csrf_token": csrf_token,
-        "manager": current_manager(),
+        "manager": manager,
         "fest": core.site_settings(),
         "site": core.site(),
-        "contacts": db.execute("SELECT * FROM contacts ORDER BY sort").fetchall(),
-        "nav_categories": core.categories(db),
+        "contacts": contacts,
+        "nav_categories": nav_categories,
         "date_label": date_label,
         "time_label": time_label,
         "day_no": day_no,
@@ -174,7 +217,7 @@ def inject_globals():
         "dates_set": first is not None,
         "fest_first": first,
         "fest_last": last,
-        "year": datetime.now().year,
+        "year": core.now().year,
     }
 
 
@@ -225,14 +268,15 @@ def countdown_parts(db):
         return None
     start = datetime.combine(first, datetime.min.time()).replace(hour=9)
     end = datetime.combine(last, datetime.min.time()).replace(hour=23, minute=59)
-    now = datetime.now()
+    now = core.now()
     state = "done" if now >= end else "live" if now >= start else "soon"
     secs = max(0, int((start - now).total_seconds()))
     d, secs = divmod(secs, 86400)
     h, secs = divmod(secs, 3600)
     m, s = divmod(secs, 60)
-    return {"start": start.isoformat(), "end": end.isoformat(), "state": state,
-            "d": d, "h": h, "m": m, "s": s}
+    # "+05:30" tells the browser these are Indian times, wherever the visitor is.
+    return {"start": start.isoformat() + "+05:30", "end": end.isoformat() + "+05:30",
+            "state": state, "d": d, "h": h, "m": m, "s": s}
 
 
 @app.route("/events")
@@ -282,13 +326,14 @@ def register(slug):
     wants_wait = request.form.get("action") == "waitlist"
     try:
         reg = core.register(db, ev["event_id"], form["student_name"], form["roll_no"], wants_wait)
-        return render_template("registered.html", ev=core.event_by_slug(db, slug), reg=reg)
-    except EventFull as e:
+    except EventFull as e:                 # no seat left -> offer the waiting list
         flash(str(e) + " You can join the waiting list below.", "error")
-        return render_event(core.event_by_slug(db, slug), form, offer_waitlist=True, status=409)
-    except ActionRefused as e:
+        return render_event(core.event_by_slug(db, slug) or abort(404), form,
+                            offer_waitlist=True, status=409)
+    except ActionRefused as e:             # bad input, duplicate, closed event...
         flash(str(e), "error")
-        return render_event(core.event_by_slug(db, slug), form, status=400)
+        return render_event(core.event_by_slug(db, slug) or abort(404), form, status=400)
+    return render_template("registered.html", ev=core.event_by_slug(db, slug), reg=reg)
 
 
 @app.route("/cancel", methods=["GET", "POST"])
@@ -449,8 +494,8 @@ def admin_event_form(event_id=None):
 @manager_required
 def admin_change_seats(event_id):
     try:
-        ev, moved = core.change_seats(get_db(), event_id, request.form.get("seats"))
-        flash(f"{ev['name']} now has {request.form.get('seats').strip()} seats.", "success")
+        ev, seats, moved = core.change_seats(get_db(), event_id, request.form.get("seats"))
+        flash(f"{ev['name']} now has {seats} seats.", "success")
         flash_moved(moved)
     except ActionRefused as e:
         flash(str(e), "error")
@@ -494,12 +539,13 @@ def admin_registrations_csv(event_id):
     def safe(v):
         # Stop spreadsheet apps treating a cell as a formula.
         v = str(v)
-        return "'" + v if v[:1] in ("=", "+", "-", "@") else v
+        return "'" + v if v[:1] in ("=", "+", "-", "@", "\t", "\r") else v
     rows = core.attendees(db, event_id) + core.attendees(db, event_id, "waiting")
     for r in rows:
         w.writerow([safe(r[k]) for k in ("reg_id", "student_name", "roll_no", "status",
                                          "registered_at")])
-    return Response(out.getvalue(), mimetype="text/csv", headers={
+    # "﻿" (BOM) makes Excel open the file as UTF-8.
+    return Response("﻿" + out.getvalue(), mimetype="text/csv", headers={
         "Content-Disposition": f"attachment; filename={ev['slug']}-registrations.csv"})
 
 
@@ -540,8 +586,11 @@ def admin_announcements():
 def admin_announcement_delete(aid):
     db = get_db()
     with core.transaction(db):
-        db.execute("DELETE FROM announcements WHERE announcement_id = ?", (aid,))
-    flash("Announcement removed.", "success")
+        gone = db.execute("DELETE FROM announcements WHERE announcement_id = ?", (aid,)).rowcount
+    if gone:
+        flash("Announcement removed.", "success")
+    else:
+        flash("That announcement was already removed.", "error")
     return redirect(url_for("admin_announcements"))
 
 
@@ -628,27 +677,68 @@ def api_summary():
 # Friendly error pages
 # ---------------------------------------------------------------------------
 
+ERROR_TITLES = {400: "Something went wrong", 403: "Managers only", 404: "Page not found",
+                405: "Not allowed", 413: "Too much data", 500: "Server error",
+                503: "Busy right now"}
+ERROR_MESSAGES = {403: "This page is only for ETHOS managers.",
+                  404: "We could not find that page or event.",
+                  405: "That action is not allowed here.",
+                  413: "That form sent far more data than expected.",
+                  500: "Something broke on our side. Please try again.",
+                  503: "The database is busy or unavailable. Nothing was saved. "
+                       "Please try again in a moment."}
+
+
+def show_error(code, message=None):
+    if request.path.startswith("/api/"):
+        return jsonify(error=ERROR_TITLES.get(code, "error")), code
+    return render_template("error.html", title=ERROR_TITLES.get(code, "Error"),
+                           message=message or ERROR_MESSAGES.get(code, "Please try again.")), code
+
+
 @app.errorhandler(400)
 @app.errorhandler(403)
 @app.errorhandler(404)
 @app.errorhandler(405)
+@app.errorhandler(413)
 @app.errorhandler(500)
 def error_page(error):
     code = getattr(error, "code", 500)
-    titles = {400: "Something went wrong", 403: "Managers only", 404: "Page not found",
-              405: "Not allowed", 500: "Server error"}
-    messages = {403: "This page is only for ETHOS managers.",
-                404: "We could not find that page or event.",
-                405: "That action is not allowed here.",
-                500: "Something broke on our side. Please try again."}
-    message = getattr(error, "description", None) if code == 400 else messages.get(code)
-    if request.path.startswith("/api/"):
-        return jsonify(error=titles.get(code, "error")), code
-    return render_template("error.html", title=titles.get(code, "Error"),
-                           message=message or "Please try again."), code
+    # 400s carry their own message (e.g. "Your form expired...").
+    return show_error(code, getattr(error, "description", None) if code == 400 else None)
 
 
-core.init_db()
+@app.errorhandler(sqlite3.Error)
+def database_error(error):
+    """Locked or broken database: the transaction was rolled back, so say so
+    plainly instead of showing a crash."""
+    app.logger.error("Database error on %s %s: %r", request.method, request.path, error)
+    return show_error(503)
+
+
+@app.errorhandler(core.DataFileError)
+def data_file_error(error):
+    """site.json was edited while running and has a mistake. The page itself
+    needs that file, so answer in plain text."""
+    app.logger.error("Data file error: %s", error)
+    return Response(f"ETHOS is being updated. Please try again shortly.\n\n{error}",
+                    status=500, mimetype="text/plain")
+
+
+@app.after_request
+def security_headers(resp):
+    resp.headers.setdefault("X-Content-Type-Options", "nosniff")
+    resp.headers.setdefault("X-Frame-Options", "DENY")
+    resp.headers.setdefault("Referrer-Policy", "same-origin")
+    return resp
+
+
+# Create / update the database when the app starts. A problem in schema.sql or
+# data/*.json stops the app with one clear sentence.
+try:
+    core.init_db()
+except core.DataFileError as e:
+    raise SystemExit(f"ETHOS cannot start: {e}")
 
 if __name__ == "__main__":
     app.run(debug=os.environ.get("FLASK_DEBUG") == "1")

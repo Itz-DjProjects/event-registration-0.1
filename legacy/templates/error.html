@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<div class="panel center-panel">
+  <p class="eyebrow">Oops</p>
+  <h1>{{ title }}</h1>
+  <p class="muted">{{ message }}</p>
+  <div class="actions" style="justify-content:center">
+    <a class="btn" href="{{ url_for('home') }}">Go to events <span class="arrow">→</span></a>
+  </div>
+</div>
+{% endblock %}

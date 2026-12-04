@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}Summary{% endblock %}
+{% block content %}
+<div class="page-head">
+  <p class="eyebrow">Live numbers</p>
+  <h1>Registration summary</h1>
+  <p class="muted">Every number on this page is worked out with SQL (COUNT, SUM and AVG).</p>
+</div>
+
+<div class="stats">
+  <div class="stat"><span>{{ totals.events }}</span>Events (COUNT)</div>
+  <div class="stat"><span>{{ totals.registered }}</span>Registrations (SUM)</div>
+  <div class="stat"><span>{{ totals.seats }}</span>Total seats (SUM)</div>
+  <div class="stat"><span>{{ totals.avg_per_event }}</span>Avg. per event (AVG)</div>
+  <div class="stat"><span>{{ totals.avg_fill }}%</span>Avg. filled (AVG)</div>
+  <div class="stat"><span>{{ waiting }}</span>On waiting lists</div>
+</div>
+
+<h2>Registrations for each event</h2>
+{% if rows %}
+<div class="table-wrap">
+<table>
+  <thead>
+    <tr><th>Event</th><th>Date</th><th>Registrations (COUNT)</th><th>Seats</th><th>Seats left</th><th>Fill</th><th>Counter check</th></tr>
+  </thead>
+  <tbody>
+  {% for r in rows %}
+    {% set pct = (r.reg_count * 100 / r.seats) | round(0) %}
+    <tr>
+      <td>{{ r.name }}</td>
+      <td class="mono muted">{{ r.event_date | nice_date }}</td>
+      <td class="num"><strong>{{ r.reg_count }}</strong></td>
+      <td class="mono">{{ r.seats }}</td>
+      <td class="mono">{{ r.seats - r.reg_count }}</td>
+      <td style="min-width:120px">
+        <div class="bar"><div class="fill {{ 'full' if r.reg_count >= r.seats }}" style="width: {{ pct }}%"></div></div>
+      </td>
+      <td>
+        {% if r.reg_count == r.registered %}<span class="tag green">OK</span>
+        {% else %}<span class="tag red">Mismatch ({{ r.registered }})</span>{% endif %}
+      </td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+<p class="muted small">"Counter check" compares the seat counter stored in the events table
+  with a fresh COUNT of the registrations table. They should always match.</p>
+{% else %}
+<p class="empty">No events yet.</p>
+{% endif %}
+{% endblock %}

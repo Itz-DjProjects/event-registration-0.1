@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Register{% endblock %}
+{% block content %}
+{% set left = event.seats - event.registered %}
+<div class="page-head">
+  <p class="eyebrow">Register · {{ event.event_date | nice_date }}</p>
+  <h1>{{ event.name }}</h1>
+  <p class="muted">
+    {{ event.registered }} / {{ event.seats }} seats taken
+    {% if left == 0 %}<span class="tag red">Full</span>{% else %}<span class="tag green">{{ left }} left</span>{% endif %}
+  </p>
+  <div class="bar" style="max-width:520px"><div class="fill {{ 'full' if left == 0 }}"
+       style="width: {{ (event.registered * 100 / event.seats) | round(0) }}%"></div></div>
+</div>
+
+<form method="post" class="panel" novalidate>
+  <label>Your name
+    <input name="name" value="{{ form.name }}" maxlength="50" placeholder="e.g. Riya Sharma" autofocus>
+  </label>
+  <label>Roll number
+    <input name="roll_no" value="{{ form.roll_no }}" maxlength="20" placeholder="e.g. 24DS001">
+  </label>
+
+  {% if show_waitlist %}
+    <p class="note">This event is full. You can join the waiting list. If someone cancels,
+      the first person on the list gets the seat automatically.</p>
+    <div class="actions">
+      <button class="btn grey" name="action" value="waitlist">Join waiting list</button>
+      <button class="btn outline" name="action" value="register">Try to register anyway</button>
+    </div>
+  {% else %}
+    <div class="actions">
+      <button class="btn" name="action" value="register">Confirm seat <span class="arrow">→</span></button>
+      <a class="link" href="{{ url_for('home') }}">Back to events</a>
+    </div>
+  {% endif %}
+</form>
+{% endblock %}

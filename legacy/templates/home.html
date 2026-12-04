@@ -1,0 +1,177 @@
+{% extends "base.html" %}
+{% block title %}Events{% endblock %}
+{% block main_class %}home{% endblock %}
+
+{% block flashes %}
+<div class="container">{{ super() }}</div>
+{% endblock %}
+
+{% block content %}
+{% set total_seats = events | sum(attribute='seats') %}
+{% set total_taken = events | sum(attribute='registered') %}
+{% set N = events | length %}
+{# the "next open" event for the invitation card: first one with a free seat #}
+{% set ns = namespace(next=None) %}
+{% for e in events %}{% if ns.next is none and e.registered < e.seats %}{% set ns.next = e %}{% endif %}{% endfor %}
+
+<!-- Hero -->
+<section class="hero container">
+  <div class="hero-copy">
+    <p class="eyebrow">Club Fest · Season {{ (events[0].event_date[:4]) if events else '2026' }}</p>
+    <h1 class="display">Reserve your seat at <em>this season's</em> finest events.</h1>
+    <p class="lead">Choose an event, enter your name and roll number, and receive your registration
+      number at once. Every seat is counted. When an event is full, it is full.</p>
+    <div class="actions">
+      <a class="btn" href="#programme">View the programme <span class="arrow">→</span></a>
+      <a class="btn outline" href="{{ url_for('my_registrations') }}">Find my seats</a>
+    </div>
+
+    <dl class="hero-stats">
+      <div><dt>Events</dt><dd>{{ N }}</dd></div>
+      <div><dt>Seats left</dt><dd>{{ total_seats - total_taken }}</dd></div>
+      <div><dt>Registered</dt><dd>{{ total_taken }}</dd></div>
+    </dl>
+  </div>
+
+  <aside class="invite" aria-label="Next open event">
+    <div class="invite-inner">
+      <p class="invite-kicker">Admit one</p>
+      <span class="invite-rule"></span>
+      {% if ns.next %}
+        {% set e = ns.next %}
+        <p class="invite-label">The next open event</p>
+        <h2 class="invite-name">{{ e.name }}</h2>
+        <p class="invite-date">{{ e.event_date | nice_date }}</p>
+        <span class="invite-rule"></span>
+        <p class="invite-seats"><b>{{ e.seats - e.registered }}</b> of {{ e.seats }} seats remaining</p>
+        <a class="btn block" href="{{ url_for('register', event_id=e.event_id) }}">Reserve this seat</a>
+      {% elif events %}
+        <p class="invite-label">This season</p>
+        <h2 class="invite-name">Every seat is taken</h2>
+        <p class="invite-date">Join a waiting list below</p>
+        <span class="invite-rule"></span>
+        <a class="btn block outline" href="#programme">See the programme</a>
+      {% else %}
+        <p class="invite-label">This season</p>
+        <h2 class="invite-name">Events coming soon</h2>
+        <p class="invite-date">The manager has not added any yet</p>
+      {% endif %}
+    </div>
+  </aside>
+</section>
+
+<!-- Programme -->
+<section class="section container" id="programme">
+  <div class="section-head">
+    <div>
+      <p class="eyebrow">The programme</p>
+      <h2 class="display-2">All events</h2>
+    </div>
+    <p class="muted">{{ N }} event{{ 's' if N != 1 }} · {{ total_seats - total_taken }} seats still free</p>
+  </div>
+
+  {% if events %}
+  <ol class="programme">
+    {% for e in events %}
+    {% set left = e.seats - e.registered %}
+    {% set pct = (e.registered * 100 / e.seats) | round(0) %}
+    <li class="ev {{ 'is-full' if left == 0 }}">
+      <div class="ev-date">
+        <span class="ev-day">{{ e.event_date[8:10] }}</span>
+        <span class="ev-month">{{ (e.event_date | nice_date)[3:] }}</span>
+      </div>
+      <div class="ev-main">
+        <p class="ev-index">No. {{ '%02d' % loop.index }}</p>
+        <h3>{{ e.name }}</h3>
+        <div class="ev-seats">
+          <div class="bar"><div class="fill {{ 'full' if left == 0 }}" style="width: {{ pct }}%"></div></div>
+          <span>{{ e.registered }} of {{ e.seats }} seats taken</span>
+        </div>
+      </div>
+      <div class="ev-side">
+        {% if left == 0 %}
+          <span class="tag red">Full{% if e.waiting %} · {{ e.waiting }} waiting{% endif %}</span>
+        {% else %}
+          <span class="tag green">{{ left }} left</span>
+        {% endif %}
+        <div class="ev-actions">
+          {% if left > 0 %}
+            <a class="btn small" href="{{ url_for('register', event_id=e.event_id) }}">Register</a>
+          {% else %}
+            <a class="btn small outline" href="{{ url_for('register', event_id=e.event_id) }}">Join waitlist</a>
+          {% endif %}
+          <a class="link" href="{{ url_for('attendees', event_id=e.event_id) }}">Who's in</a>
+        </div>
+      </div>
+    </li>
+    {% endfor %}
+  </ol>
+  {% else %}
+  <p class="empty">No events yet. The manager has to add some first.</p>
+  {% endif %}
+</section>
+
+<!-- How it works -->
+<section class="section container">
+  <div class="section-head">
+    <div>
+      <p class="eyebrow">How it works</p>
+      <h2 class="display-2">Three simple steps</h2>
+    </div>
+  </div>
+  <div class="steps">
+    <div class="step">
+      <span class="step-n">I</span>
+      <h3>Choose an event</h3>
+      <p>Look through the programme and see how many seats are left in each event.</p>
+    </div>
+    <div class="step">
+      <span class="step-n">II</span>
+      <h3>Register</h3>
+      <p>Enter your name and roll number. One roll number gets one seat per event.</p>
+    </div>
+    <div class="step">
+      <span class="step-n">III</span>
+      <h3>Keep your number</h3>
+      <p>You get a registration number. You need it, with your roll number, to cancel.</p>
+    </div>
+  </div>
+</section>
+
+<!-- FAQ -->
+<section class="section container faq-wrap">
+  <div class="section-head">
+    <div>
+      <p class="eyebrow">Questions</p>
+      <h2 class="display-2">Before you register</h2>
+    </div>
+  </div>
+  <div class="faq">
+    <details>
+      <summary>How do seats work?</summary>
+      <p>Every event has a fixed number of seats set by the manager. When the last seat is taken, the event shows Full and no one else can register. The app checks this inside the database, so it can never go over the limit.</p>
+    </details>
+    <details>
+      <summary>Can I register for the same event twice?</summary>
+      <p>No. One roll number can register for one event only once. You can still register for different events.</p>
+    </details>
+    <details>
+      <summary>How do I cancel?</summary>
+      <p>Go to Cancel and enter your registration number and roll number. If you forgot your number, look it up on the My Seats page using your roll number.</p>
+    </details>
+    <details>
+      <summary>What is the waiting list?</summary>
+      <p>If an event is full, you can join its waiting list. When someone cancels, the first person on the list gets the seat automatically.</p>
+    </details>
+  </div>
+</section>
+
+<!-- Closing band -->
+<section class="closing">
+  <div class="container closing-inner">
+    <p class="eyebrow light">Club Fest</p>
+    <p class="closing-quote">One roll number. One seat. <em>No overbooking.</em></p>
+    <a class="btn gold" href="#programme">Reserve a seat <span class="arrow">→</span></a>
+  </div>
+</section>
+{% endblock %}

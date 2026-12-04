@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}Manager{% endblock %}
+{% block content %}
+<div class="page-head">
+  <p class="eyebrow">Control room</p>
+  <h1>Manager dashboard</h1>
+</div>
+
+<h2>Add an event</h2>
+<form method="post" action="{{ url_for('manager_add') }}" class="panel grid3" novalidate>
+  <label>Event name
+    <input name="name" value="{{ form.name or '' }}" maxlength="80" placeholder="e.g. Hackathon">
+  </label>
+  <label>Date
+    <input type="date" name="event_date" value="{{ form.event_date or '' }}" min="{{ today }}">
+  </label>
+  <label>Seats
+    <input type="number" name="seats" value="{{ form.seats or '' }}" min="1" max="1000" placeholder="30">
+  </label>
+  <button class="btn">Add event +</button>
+</form>
+
+<h2>All events</h2>
+{% if events %}
+<div class="table-wrap">
+<table>
+  <thead>
+    <tr><th>ID</th><th>Event</th><th>Date</th><th>Registered</th><th>Waiting</th><th>Change seats</th><th></th></tr>
+  </thead>
+  <tbody>
+  {% for e in events %}
+    <tr>
+      <td class="num">{{ e.event_id }}</td>
+      <td><a href="{{ url_for('attendees', event_id=e.event_id) }}">{{ e.name }}</a></td>
+      <td class="mono muted">{{ e.event_date | nice_date }}</td>
+      <td class="mono">{{ e.registered }} / {{ e.seats }}
+        {% if e.registered >= e.seats %}<span class="tag red">Full</span>{% endif %}</td>
+      <td class="mono">{{ e.waiting }}</td>
+      <td>
+        <form method="post" action="{{ url_for('manager_seats', event_id=e.event_id) }}" class="row-form" novalidate>
+          <input type="number" name="seats" value="{{ e.seats }}" min="{{ [e.registered, 1] | max }}" max="1000">
+          <button class="btn small">Save</button>
+        </form>
+      </td>
+      <td>
+        {% if e.registered == 0 %}
+        <form method="post" action="{{ url_for('manager_delete', event_id=e.event_id) }}">
+          <button class="btn small red">Delete</button>
+        </form>
+        {% else %}
+        <span class="tag cyan" title="Only events with no registrations can be deleted">Locked</span>
+        {% endif %}
+      </td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% else %}
+<p class="empty">No events yet. Add one above.</p>
+{% endif %}
+{% endblock %}

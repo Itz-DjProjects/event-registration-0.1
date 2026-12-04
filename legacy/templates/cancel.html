@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Cancel{% endblock %}
+{% block content %}
+<div class="page-head">
+  <p class="eyebrow">Free up a seat</p>
+  <h1>Cancel a registration</h1>
+  <p class="muted">Enter your registration number and roll number. Both must match.</p>
+</div>
+
+<form method="post" class="panel" novalidate>
+  <label>Registration number
+    <input name="reg_no" value="{{ form.reg_no }}" placeholder="e.g. 12" inputmode="numeric" autofocus>
+  </label>
+  <label>Roll number
+    <input name="roll_no" value="{{ form.roll_no }}" maxlength="20" placeholder="e.g. 24DS001">
+  </label>
+  <div class="actions">
+    <button class="btn red">Cancel registration</button>
+    <a class="link" href="{{ url_for('my_registrations') }}">Forgot your number?</a>
+  </div>
+</form>
+{% endblock %}

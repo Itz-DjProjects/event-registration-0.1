@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}My Seats{% endblock %}
+{% block content %}
+<div class="page-head">
+  <p class="eyebrow">Look up</p>
+  <h1>My registrations</h1>
+  <p class="muted">Enter your roll number to see your seats and waiting lists.</p>
+</div>
+
+<form method="get" class="panel inline" novalidate>
+  <label>Roll number
+    <input name="roll_no" value="{{ roll_text }}" maxlength="20" placeholder="e.g. 24DS001" autofocus>
+  </label>
+  <button class="btn">Look up <span class="arrow">→</span></button>
+</form>
+
+{% if roll %}
+  <h2>Seats for <span class="mono accent">{{ roll }}</span></h2>
+  {% if regs %}
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>Reg. no.</th><th>Event</th><th>Date</th><th>Name</th><th></th></tr></thead>
+    <tbody>
+    {% for r in regs %}
+      <tr>
+        <td class="num">{{ r.reg_id }}</td><td>{{ r.event_name }}</td><td class="mono muted">{{ r.event_date | nice_date }}</td>
+        <td>{{ r.student_name }}</td>
+        <td>
+          <form method="post" action="{{ url_for('cancel') }}">
+            <input type="hidden" name="reg_no" value="{{ r.reg_id }}">
+            <input type="hidden" name="roll_no" value="{{ r.roll_no }}">
+            <button class="btn small red">Cancel</button>
+          </form>
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% else %}
+  <p class="empty">No registrations for this roll number.</p>
+  {% endif %}
+
+  {% if waits %}
+  <h2>Waiting lists</h2>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>Event</th><th>Date</th><th>Position</th><th></th></tr></thead>
+    <tbody>
+    {% for w in waits %}
+      <tr>
+        <td>{{ w.event_name }}</td><td class="mono muted">{{ w.event_date | nice_date }}</td><td class="num">{{ w.position }}</td>
+        <td>
+          <form method="post" action="{{ url_for('leave_waitlist') }}">
+            <input type="hidden" name="wait_id" value="{{ w.wait_id }}">
+            <input type="hidden" name="roll_no" value="{{ w.roll_no }}">
+            <button class="btn small outline">Leave list</button>
+          </form>
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% endif %}
+{% endif %}
+{% endblock %}

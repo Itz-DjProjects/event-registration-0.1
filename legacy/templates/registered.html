@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Registered{% endblock %}
+{% block content %}
+<div class="panel ticket">
+  <div class="tick">✓</div>
+  <p class="eyebrow">Seat confirmed</p>
+  <h1>You're in!</h1>
+  <p>{{ name }} <span class="mono muted">({{ roll }})</span> has a seat for
+     <strong>{{ event.name }}</strong> on {{ event.event_date | nice_date }}.</p>
+
+  <div class="reg-no">
+    <span>Registration no.</span>
+    <b>{{ reg_id }}</b>
+  </div>
+  <p class="muted small">Keep this number. You need it together with your roll number to cancel.</p>
+
+  <div class="actions">
+    <a class="btn" href="{{ url_for('home') }}">Back to events</a>
+    <a class="btn outline" href="{{ url_for('attendees', event_id=event.event_id) }}">See who's in</a>
+  </div>
+</div>
+{% endblock %}

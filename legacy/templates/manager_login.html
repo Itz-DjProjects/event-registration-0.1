@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Manager Login{% endblock %}
+{% block content %}
+<form method="post" class="panel center-panel" novalidate style="max-width:420px">
+  <p class="eyebrow">Staff only</p>
+  <h1>Manager login</h1>
+  <label style="text-align:left">Password
+    <input type="password" name="password" autofocus>
+  </label>
+  <button class="btn" style="width:100%">Log in <span class="arrow">→</span></button>
+</form>
+{% endblock %}

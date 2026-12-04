@@ -144,6 +144,30 @@ registrations (reg_id, event_id -> events, student_name, roll_no, registered_at,
 | `ETHOS_STATE_DIR` | Folder for `.secret_key` and `logs/errors.log` | the project folder (`/tmp` on Vercel) |
 | `FLASK_DEBUG=1` | Auto-reload while editing | off |
 
+## Deploy on Vercel
+
+Vercel runs Flask with no extra setup: it finds `app` in `app.py`, installs
+`requirements.txt`, and serves `public/` (our CSS, JS and logos) from its CDN.
+
+1. Push this folder to GitHub.
+2. On vercel.com: **Add New → Project → Import** the repository → **Deploy**.
+   (Framework preset: Flask, detected automatically. No build command.)
+3. Before (or right after) the first deploy, add these under
+   **Settings → Environment Variables**, then **Redeploy**:
+
+   | Name | Value |
+   |---|---|
+   | `ETHOS_SECRET` | any long random text (keeps managers signed in) |
+   | `ETHOS_ADMIN_PASSWORD` | your own manager password (not `admin12345`) |
+   | `ETHOS_ADMIN_EMAIL` | optional, the manager email |
+
+**Important: the database on Vercel is temporary.** Vercel's project folder is
+read-only, so the app keeps `ethos.db` in `/tmp` (see `core.py`, `ON_VERCEL`).
+`/tmp` is wiped when the app sleeps or is redeployed, and then the events are
+re-created from `data/`. That is fine for a live demo; for real registrations
+run it on a machine with a disk (`python app.py`), or move the data to a hosted
+database.
+
 ## Fest dates and event timings
 
 - **Fest dates:** `"start_date"` / `"end_date"` in `data/site.json` (now
@@ -205,7 +229,7 @@ core.py       database, input checks, the seat-safe transactions, seeding
 schema.sql    tables, with notes on every change
 data/         site.json (fest info, FAQs, guests) + events.json (28 events)
 templates/    pages (admin/ = manager pages, icons/ = SVG icons)
-static/       ethos.css, ethos.js (no libraries), official IIM Sambalpur logos
+public/static/ ethos.css, ethos.js (no libraries), official IIM Sambalpur logos
 tests/        end-to-end checks (python tests/test_flows.py)
 logs/         errors.log, created when something unexpected happens
 legacy/       an older version of this project, untouched

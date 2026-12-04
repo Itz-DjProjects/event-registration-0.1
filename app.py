@@ -35,7 +35,9 @@ from werkzeug.security import check_password_hash
 import core
 from core import ActionRefused, EventFull
 
-app = Flask(__name__)
+# Static files live in public/static: Flask serves them at /static locally,
+# and Vercel serves everything in public/ straight from its CDN.
+app = Flask(__name__, static_folder="public/static", static_url_path="/static")
 
 
 class IdConverter(IntegerConverter):

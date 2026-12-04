@@ -1,0 +1,9 @@
+# Not needed on the live site
+legacy/
+tests/
+logs/
+*.db
+.secret_key
+.venv/
+__pycache__/
+PLAN.md

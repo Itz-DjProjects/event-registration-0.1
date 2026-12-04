@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf with context %}
+{% block title %}{{ 'Edit ' ~ ev.name|title if ev else 'Add event' }}{% endblock %}
+
+{% block content %}
+<div class="wrap">
+  {% include "admin/_nav.html" %}
+  <form class="panel form-panel" method="post" style="width:100%;max-width:900px">
+    {{ csrf() }}
+    <h1>{{ 'Edit event' if ev else 'Add an event' }}</h1>
+    {% if ev %}<p class="sub">{{ ev.registered }} registered · {{ ev.waiting }} waiting. Seats cannot go below {{ ev.registered }}.</p>
+    {% else %}<p class="sub">Name, day and seats are required. The rest is shown on the event page.</p>{% endif %}
+    {% if ev %}<p class="sub"><a href="{{ url_for('event_detail', slug=ev.slug) }}">View the event page</a> · <a href="{{ url_for('admin_registrations', event_id=ev.event_id) }}">See who is registered</a></p>{% endif %}
+
+    <div class="fields">
+      <div class="field full"><label for="name">Event name</label>
+        <input class="input" id="name" name="name" value="{{ form.name or '' }}" required maxlength="80"></div>
+      <div class="field"><label for="event_date">Day</label>
+        {% if fest_days %}
+        <select class="input" id="event_date" name="event_date" required>
+          <option value="" {{ 'selected' if not form.event_date }} disabled>Pick a fest day</option>
+          {% for n, d in fest_days %}{% set iso = d.isoformat() %}
+          <option value="{{ iso }}" {{ 'selected' if form.event_date == iso }}>Day {{ n }} · {{ d.strftime('%a, %d %b %Y') }}</option>
+          {% endfor %}
+        </select>
+        {% else %}
+        <input class="input" id="event_date" name="event_date" type="date" value="{{ form.event_date or '' }}" required>
+        {% endif %}</div>
+      <div class="field"><label for="category">Vertical</label>
+        <select class="input" id="category" name="category" required>
+          {% for c in categories %}<option value="{{ c.slug }}" {{ 'selected' if c.slug == form.category }}>{{ c.name|title }}</option>{% endfor %}
+        </select></div>
+      <div class="field"><label for="start_time">Starts at <span class="hint">(optional)</span></label>
+        <input class="input" id="start_time" name="start_time" type="time" step="300" value="{{ form.start_time or '' }}"></div>
+      <div class="field"><label for="end_time">Ends at <span class="hint">(optional)</span></label>
+        <input class="input" id="end_time" name="end_time" type="time" step="300" value="{{ form.end_time or '' }}"></div>
+      <div class="field"><label for="seats">Seats</label>
+        <input class="input" id="seats" name="seats" type="number" min="{{ [ev.registered, 1]|max if ev else 1 }}" max="1000" value="{{ form.seats }}" required>
+        {% if ev and ev.waiting %}<span class="hint">Extra seats go to the {{ ev.waiting }} student(s) waiting first.</span>{% endif %}</div>
+      <div class="field"><label for="venue">Venue <span class="hint">(optional)</span></label>
+        <input class="input" id="venue" name="venue" value="{{ form.venue or '' }}" maxlength="60"></div>
+      <div class="field full"><label for="tagline">Tagline <span class="hint">(optional)</span></label>
+        <input class="input" id="tagline" name="tagline" value="{{ form.tagline or '' }}" maxlength="120"></div>
+      <div class="field full"><label for="description">Description <span class="hint">(optional)</span></label>
+        <textarea class="input" id="description" name="description" maxlength="3000">{{ form.description or '' }}</textarea></div>
+      <div class="field full checks">
+        <label><input type="checkbox" name="is_open" value="1" {{ 'checked' if form.is_open }}> Registration open</label>
+      </div>
+    </div>
+
+    <div class="form-actions">
+      <button class="btn btn-glow btn-lg" type="submit">{{ 'Save changes' if ev else 'Add event' }}</button>
+      <a class="btn btn-ghost" href="{{ url_for('admin') }}">Back</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

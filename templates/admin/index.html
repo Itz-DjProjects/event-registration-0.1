@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf, seat_bar with context %}
+{% block title %}Manage events{% endblock %}
+
+{% block content %}
+<div class="wrap">
+  <div class="dash-head"><div><h1>Manage events</h1><p>Add events, change seats and see who is registered.</p></div></div>
+  {% include "admin/_nav.html" %}
+
+  <div class="stats">
+    <div class="panel stat"><b>{{ totals.events }}</b><span>Events</span></div>
+    <div class="panel stat"><b>{{ totals.registered }}</b><span>Registrations</span></div>
+    <div class="panel stat"><b>{{ totals.seats }}</b><span>Total seats</span></div>
+    <div class="panel stat"><b>{{ totals.full_events }}</b><span>Events full</span></div>
+    <div class="panel stat"><b>{{ totals.waiting }}</b><span>Waiting</span></div>
+  </div>
+
+  <section class="panel admin-block">
+    <div class="dash-head" style="margin:0 0 14px">
+      <h2 style="margin:0">All events</h2>
+      <form method="get" class="checks">
+        <label class="sr-only" for="fcat">Vertical</label>
+        <select class="input" id="fcat" name="category" onchange="this.form.submit()" style="width:auto">
+          <option value="">All verticals</option>
+          {% for c in categories %}<option value="{{ c.slug }}" {{ 'selected' if c.slug == cat }}>{{ c.name|title }} ({{ c.event_count }})</option>{% endfor %}
+        </select>
+        <noscript><button class="btn btn-sm">Filter</button></noscript>
+      </form>
+    </div>
+    <div class="table-wrap">
+      <table class="data">
+        <thead><tr><th>Event</th><th>When</th><th>Registered</th><th>Waiting</th><th>Change seats</th><th>Status</th><th></th></tr></thead>
+        <tbody>
+        {% for ev in events %}
+          <tr>
+            <td><a href="{{ url_for('event_detail', slug=ev.slug) }}"><b>{{ ev.name }}</b></a><br><small class="muted">{{ ev.category_name|title }}</small></td>
+            <td class="num">{% if ev.event_date %}{% if day_no(ev) %}Day {{ day_no(ev) }} · {% endif %}{{ date_label(ev) }}<br><small class="muted">{{ time_label(ev) or 'Time TBA' }}</small>{% else %}TBA{% endif %}</td>
+            <td class="num">{{ ev.registered }} / {{ ev.seats }}<span class="bar"><i style="width:{{ fill_pct(ev) }}%"></i></span></td>
+            <td class="num">{{ ev.waiting }}</td>
+            <td>
+              <form class="seat-form" action="{{ url_for('admin_change_seats', event_id=ev.event_id) }}" method="post">
+                {{ csrf() }}<input type="hidden" name="next" value="{{ request.full_path }}">
+                <label class="sr-only" for="seats-{{ ev.event_id }}">Seats for {{ ev.name }}</label>
+                <input class="input input-sm" id="seats-{{ ev.event_id }}" name="seats" type="number" min="{{ [ev.registered, 1]|max }}" max="1000" value="{{ ev.seats }}" required>
+                <button class="btn btn-sm" type="submit">Save</button>
+              </form>
+            </td>
+            <td>{% if ev.is_open %}<span class="tag-open">Open</span>{% else %}<span class="tag-closed">Closed</span>{% endif %}</td>
+            <td><div class="row-actions">
+              <a class="btn btn-sm" href="{{ url_for('admin_registrations', event_id=ev.event_id) }}">People</a>
+              <a class="btn btn-sm" href="{{ url_for('admin_event_form', event_id=ev.event_id) }}">Edit</a>
+              {% if ev.registered == 0 and ev.waiting == 0 %}
+              <form action="{{ url_for('admin_event_delete', event_id=ev.event_id) }}" method="post" data-confirm="Delete {{ ev.name }}? This cannot be undone.">
+                {{ csrf() }}<button class="btn btn-sm btn-danger" type="submit">Delete</button>
+              </form>
+              {% else %}
+              <span class="btn btn-sm is-disabled" title="Events with registrations cannot be deleted">Delete</span>
+              {% endif %}
+            </div></td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+{% endblock %}

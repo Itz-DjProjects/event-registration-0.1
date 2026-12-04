@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf with context %}
+{% block title %}Announcements{% endblock %}
+
+{% block content %}
+<div class="wrap">
+  {% include "admin/_nav.html" %}
+  <form class="panel form-panel" method="post" style="width:100%;max-width:1000px;margin-top:20px">
+    {{ csrf() }}
+    <h1>New announcement</h1>
+    <p class="sub">Shows in the Updates section of the home page.</p>
+    <div class="fields">
+      <div class="field full"><label for="title">Title</label><input class="input" id="title" name="title" required maxlength="100"></div>
+      <div class="field full"><label for="body">Message <span class="hint">(optional)</span></label><textarea class="input" id="body" name="body" maxlength="400"></textarea></div>
+    </div>
+    <div class="form-actions"><button class="btn" type="submit">Publish</button></div>
+  </form>
+
+  <section class="panel admin-block">
+    <h2>Published</h2>
+    {% if rows %}
+    <div class="table-wrap"><table class="data">
+      <thead><tr><th>Title</th><th>Message</th><th>Posted</th><th></th></tr></thead>
+      <tbody>
+      {% for a in rows %}
+        <tr><td>{{ a.title }}</td><td>{{ a.body }}</td><td>{{ a.created_at }}</td>
+          <td><form action="{{ url_for('admin_announcement_delete', aid=a.announcement_id) }}" method="post" data-confirm="Remove this announcement?">
+            {{ csrf() }}<button class="btn btn-sm btn-danger" type="submit">Remove</button></form></td></tr>
+      {% endfor %}
+      </tbody>
+    </table></div>
+    {% else %}<p style="color:var(--muted)">No announcements.</p>{% endif %}
+  </section>
+</div>
+{% endblock %}

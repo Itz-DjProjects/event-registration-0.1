@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf with context %}
+{% block title %}Managers{% endblock %}
+
+{% block content %}
+<div class="wrap">
+  {% include "admin/_nav.html" %}
+
+  <section class="panel admin-block">
+    <h2>Managers ({{ rows|length }})</h2>
+    <p class="muted">Managers can add events, change seats, cancel registrations and add other managers. Students never need an account.</p>
+    <div class="table-wrap"><table class="data">
+      <thead><tr><th>Name</th><th>Email</th><th>Added</th><th></th></tr></thead>
+      <tbody>
+      {% for m in rows %}
+        <tr>
+          <td>{{ m.name }}{% if m.user_id == manager.user_id %} <span class="badge badge-open">You</span>{% endif %}</td>
+          <td>{{ m.email }}</td>
+          <td class="num">{{ m.created_at }}</td>
+          <td>
+            {% if m.user_id != manager.user_id and rows|length > 1 %}
+            <form action="{{ url_for('admin_manager_remove', user_id=m.user_id) }}" method="post" data-confirm="Remove {{ m.name }} as a manager? They will be signed out.">
+              {{ csrf() }}<button class="btn btn-sm btn-danger" type="submit">Remove</button>
+            </form>
+            {% endif %}
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table></div>
+  </section>
+
+  <form class="panel form-panel" method="post" style="width:100%;max-width:none;margin-top:20px">
+    {{ csrf() }}
+    <h1>Add a manager</h1>
+    <p class="sub">Give them the email and password you set here. They can change the password after signing in.</p>
+    <div class="fields">
+      <div class="field"><label for="name">Name</label>
+        <input class="input" id="name" name="name" value="{{ form.name }}" required maxlength="50" autocomplete="off"></div>
+      <div class="field"><label for="email">Email</label>
+        <input class="input" id="email" name="email" type="email" value="{{ form.email }}" required maxlength="120" autocomplete="off"></div>
+      <div class="field full"><label for="password">Password <span class="hint">(at least 8 characters)</span></label>
+        <input class="input" id="password" name="password" type="password" required minlength="8" autocomplete="new-password"></div>
+    </div>
+    <div class="form-actions"><button class="btn" type="submit">Add manager</button></div>
+  </form>
+
+  <form class="panel form-panel" method="post" action="{{ url_for('admin_password') }}" style="width:100%;max-width:none;margin-top:20px">
+    {{ csrf() }}
+    <h1>Change my password</h1>
+    <p class="sub">Signed in as {{ manager.email }}.</p>
+    <div class="fields">
+      <div class="field"><label for="current_password">Current password</label>
+        <input class="input" id="current_password" name="current_password" type="password" required autocomplete="current-password"></div>
+      <div class="field"><label for="new_password">New password <span class="hint">(at least 8 characters)</span></label>
+        <input class="input" id="new_password" name="new_password" type="password" required minlength="8" autocomplete="new-password"></div>
+    </div>
+    <div class="form-actions"><button class="btn" type="submit">Change password</button></div>
+  </form>
+</div>
+{% endblock %}

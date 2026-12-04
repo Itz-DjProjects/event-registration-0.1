@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf, seat_bar with context %}
+{% block title %}People · {{ ev.name|title }}{% endblock %}
+
+{% block content %}
+<div class="wrap">
+  {% include "admin/_nav.html" %}
+  <div class="dash-head">
+    <div>
+      <h1>{{ ev.name }}</h1>
+      <p>{{ date_label(ev) }}{% if time_label(ev) %}, {{ time_label(ev) }}{% endif %} · {{ ev.registered }}/{{ ev.seats }} seats · {{ waiting|length }} waiting</p>
+    </div>
+    <div class="row-actions">
+      <form class="seat-form" action="{{ url_for('admin_change_seats', event_id=ev.event_id) }}" method="post">
+        {{ csrf() }}<input type="hidden" name="next" value="{{ request.path }}">
+        <label class="sr-only" for="seats">Seats</label>
+        <input class="input input-sm" id="seats" name="seats" type="number" min="{{ [ev.registered, 1]|max }}" max="1000" value="{{ ev.seats }}" required>
+        <button class="btn btn-sm" type="submit">Change seats</button>
+      </form>
+      <a class="btn btn-sm" href="{{ url_for('admin_registrations_csv', event_id=ev.event_id) }}">CSV</a>
+      <a class="btn btn-sm" href="{{ url_for('admin_event_form', event_id=ev.event_id) }}">Edit</a>
+    </div>
+  </div>
+  <div class="panel admin-block">{{ seat_bar(ev) }}</div>
+
+  <section class="panel admin-block">
+    <h2>Registered ({{ regs|length }})</h2>
+    {% if regs %}
+    <div class="table-wrap"><table class="data">
+      <thead><tr><th>Reg. no.</th><th>Student</th><th>Roll number</th><th>Registered at</th><th></th></tr></thead>
+      <tbody>
+      {% for r in regs %}
+        <tr>
+          <td class="num">{{ r.reg_id }}</td>
+          <td>{{ r.student_name }}</td>
+          <td class="num">{{ r.roll_no }}</td>
+          <td class="num">{{ r.registered_at }}</td>
+          <td>
+            <form action="{{ url_for('admin_cancel', reg_id=r.reg_id) }}" method="post" data-confirm="Cancel registration #{{ r.reg_id }} for {{ r.student_name }}?">
+              {{ csrf() }}<button class="btn btn-sm btn-danger" type="submit">Cancel</button>
+            </form>
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table></div>
+    {% else %}<p class="muted">Nobody has registered yet.</p>{% endif %}
+  </section>
+
+  {% if waiting %}
+  <section class="panel admin-block">
+    <h2>Waiting list ({{ waiting|length }})</h2>
+    <div class="table-wrap"><table class="data">
+      <thead><tr><th>Position</th><th>Reg. no.</th><th>Student</th><th>Roll number</th><th>Joined</th><th></th></tr></thead>
+      <tbody>
+      {% for w in waiting %}
+        <tr><td class="num">{{ loop.index }}</td><td class="num">{{ w.reg_id }}</td><td>{{ w.student_name }}</td><td class="num">{{ w.roll_no }}</td><td class="num">{{ w.registered_at }}</td>
+          <td><form action="{{ url_for('admin_cancel', reg_id=w.reg_id) }}" method="post" data-confirm="Remove {{ w.student_name }} from the waiting list?">
+            {{ csrf() }}<button class="btn btn-sm btn-danger" type="submit">Remove</button></form></td></tr>
+      {% endfor %}
+      </tbody>
+    </table></div>
+  </section>
+  {% endif %}
+</div>
+{% endblock %}

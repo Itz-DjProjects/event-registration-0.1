@@ -141,6 +141,7 @@ registrations (reg_id, event_id -> events, student_name, roll_no, registered_at,
 | `ETHOS_ADMIN_EMAIL` / `ETHOS_ADMIN_PASSWORD` | First manager account | see above |
 | `ETHOS_SECRET` | Session signing key | random key saved in `.secret_key` |
 | `ETHOS_DB` | Database file | `ethos.db` |
+| `ETHOS_STATE_DIR` | Folder for `.secret_key` and `logs/errors.log` | the project folder (`/tmp` on Vercel) |
 | `FLASK_DEBUG=1` | Auto-reload while editing | off |
 
 ## Fest dates and event timings

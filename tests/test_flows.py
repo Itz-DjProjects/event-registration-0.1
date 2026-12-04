@@ -12,7 +12,9 @@ import tempfile
 import threading
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-os.environ["ETHOS_DB"] = os.path.join(tempfile.mkdtemp(), "test.db")
+TMP = tempfile.mkdtemp()
+os.environ["ETHOS_DB"] = os.path.join(TMP, "test.db")
+os.environ["ETHOS_STATE_DIR"] = TMP          # test log + key stay out of the project folder
 os.environ.setdefault("ETHOS_ADMIN_PASSWORD", "admin12345")
 sys.path.insert(0, ROOT)
 

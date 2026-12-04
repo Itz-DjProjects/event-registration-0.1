@@ -49,7 +49,7 @@ app.url_map.converters["id"] = IdConverter
 
 # Writable folder for the secret key and the error log
 # (/tmp on Vercel, where the project folder is read-only).
-STATE_DIR = "/tmp" if core.ON_VERCEL else core.BASE_DIR
+STATE_DIR = os.environ.get("ETHOS_STATE_DIR") or ("/tmp" if core.ON_VERCEL else core.BASE_DIR)
 
 
 def setup_error_log():
